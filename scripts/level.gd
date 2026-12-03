@@ -283,7 +283,7 @@ func _neighbor_floor(x: int, y: int) -> int:
 	return T_WOODS_GROUND
 
 
-## objects-Schluessel: Waffen-ID (Wandkauf), Perk-ID, "shop", "box", "upgrade", "power",
+## objects-Schluessel: Waffen-ID (Wandkauf), "jukebox", "shop", "box", "upgrade", "power",
 ## "radio", "part" (Funkteile), "gnome" (Gluckspilze), "W" (Fenster)
 func _register(key: String, node: Node) -> void:
 	if not objects.has(key):
@@ -329,7 +329,7 @@ func _add_wallbuy(cell: Vector2i, weapon_id: String) -> void:
 
 
 const INTERACT_KINDS := {"Shop": "shop", "Mystery-Box": "box", "Werkbank": "upgrade",
-	"Stromschalter": "power", "Funkgerät": "radio", "Perk": "perk"}
+	"Stromschalter": "power", "Funkgerät": "radio", "Jukebox": "jukebox"}
 
 
 func _add_object(m: LevelObject) -> void:
@@ -391,12 +391,10 @@ func _add_object(m: LevelObject) -> void:
 	var it := Interactable.new()
 	it.position = pos
 	it.setup(game, kind, m.texture())
-	if kind == "perk":
-		it.perk_id = m.perk
 	_add_solid(it)
 	entities.add_child(it)
 	astar.set_point_solid(cell, true)
-	_register(m.perk if kind == "perk" else kind, it)
+	_register(kind, it)
 
 
 # ------------------------------------------------------------------ Abfragen

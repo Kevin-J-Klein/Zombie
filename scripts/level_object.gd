@@ -12,7 +12,7 @@ extends Node2D
 const Globals := preload("res://scripts/globals.gd")
 const TILE := 16
 
-const ARTEN := ["Startpunkt", "Tür", "Wandkauf", "Perk", "Shop", "Mystery-Box", "Werkbank",
+const ARTEN := ["Startpunkt", "Tür", "Wandkauf", "Jukebox", "Shop", "Mystery-Box", "Werkbank",
 	"Stromschalter", "Funkgerät", "Funkteil", "Glückspilz", "Kiste", "Fass", "Mülltonne", "Baum"]
 ## Feste Hindernisse: Bild-Varianten aus dem Pack (eine wird mit «variante» gewaehlt)
 const PROP_BILDER := {
@@ -24,7 +24,7 @@ const PROP_BILDER := {
 const TUER_SENKRECHT := "Objects/Buildable/Wooden/Wooden-wall_Vertical.png"
 const TUER_WAAGRECHT := "Objects/Buildable/Wooden/Wooden-wall_Gate_Horizontal.png"
 
-@export_enum("Startpunkt", "Tür", "Wandkauf", "Perk", "Shop", "Mystery-Box", "Werkbank",
+@export_enum("Startpunkt", "Tür", "Wandkauf", "Jukebox", "Shop", "Mystery-Box", "Werkbank",
 	"Stromschalter", "Funkgerät", "Funkteil", "Glückspilz", "Kiste", "Fass", "Mülltonne", "Baum")
 var art := "Kiste":
 	set(value):
@@ -56,12 +56,6 @@ var art := "Kiste":
 		waffe = value
 		queue_redraw()
 
-@export_group("Perk")
-@export var perk := "revive":
-	set(value):
-		perk = value
-		queue_redraw()
-
 @export_group("Aussehen")
 ## Bild-Variante bei Kiste, Fass, Muelltonne und Baum
 @export var variante := 0:
@@ -80,7 +74,7 @@ func _notification(what: int) -> void:
 
 
 ## Felder, die nicht zur gewaehlten Art gehoeren, im Inspektor ausblenden;
-## Waffen und Perks als Auswahlliste aus globals.gd.
+## Waffen als Auswahlliste aus globals.gd.
 func _validate_property(property: Dictionary) -> void:
 	var n: String = property.name
 	var group := ""
@@ -90,10 +84,6 @@ func _validate_property(property: Dictionary) -> void:
 		group = "Wandkauf"
 		property.hint = PROPERTY_HINT_ENUM
 		property.hint_string = ",".join(Globals.WEAPONS.keys().filter(func(id): return id != "pistol" and id != "raygun"))
-	elif n == "perk":
-		group = "Perk"
-		property.hint = PROPERTY_HINT_ENUM
-		property.hint_string = ",".join(Globals.PERKS.keys())
 	elif n == "variante":
 		group = "prop"
 	if group == "":
@@ -127,8 +117,8 @@ func texture() -> Texture2D:
 	match art:
 		"Wandkauf":
 			return Pack.tex("guns/icon_" + waffe)
-		"Perk":
-			return Pack.tex("props/perk_" + perk)
+		"Jukebox":
+			return Pack.file("res://art/props/jukebox.png")
 		"Shop":
 			return Pack.tex("props/shop")
 		"Mystery-Box":
@@ -138,7 +128,7 @@ func texture() -> Texture2D:
 		"Stromschalter":
 			return Pack.file("Objects/Buildings/Door_4_Metal.png")
 		"Funkgerät":
-			return Pack.file("Objects/Buildings/Antenna_1.png")
+			return Pack.file("res://art/props/funkgeraet.png")
 		"Funkteil":
 			return Pack.file("Objects/Buildings/Antenna_2.png")
 		"Glückspilz":
@@ -186,8 +176,8 @@ func _draw() -> void:
 	else:
 		# Fusspunkt am unteren Rand der Kachel, Bild ragt nach oben
 		draw_texture(t, center + Vector2(-t.get_width() * 0.5, 8.0 - t.get_height()))
-	if art in ["Perk", "Wandkauf"]:
-		_label(font, center + Vector2(-8, 13), perk if art == "Perk" else waffe, Color(1.0, 0.85, 0.3))
+	if art == "Wandkauf":
+		_label(font, center + Vector2(-8, 13), waffe, Color(1.0, 0.85, 0.3))
 
 
 func _label(font: Font, pos: Vector2, text: String, c: Color) -> void:

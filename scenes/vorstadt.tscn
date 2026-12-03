@@ -1,9 +1,9 @@
-[gd_scene format=4]
+[gd_scene format=4 uid="uid://d2uaw7wdnv1ua"]
 
-[ext_resource type="Script" path="res://scripts/game.gd" id="1_ll1tp"]
-[ext_resource type="Script" path="res://scripts/level.gd" id="2_qf3vd"]
-[ext_resource type="TileSet" path="res://art/karte.tres" id="3_3iu5g"]
-[ext_resource type="Script" path="res://scripts/level_object.gd" id="4_x5nyx"]
+[ext_resource type="Script" uid="uid://d4niar5x0lg0d" path="res://scripts/game.gd" id="1_ll1tp"]
+[ext_resource type="Script" uid="uid://u70kt32seic6" path="res://scripts/level.gd" id="2_qf3vd"]
+[ext_resource type="TileSet" uid="uid://b24yb8shi8l86" path="res://art/karte.tres" id="3_3iu5g"]
+[ext_resource type="Script" uid="uid://cma2agaulwxh4" path="res://scripts/level_object.gd" id="4_x5nyx"]
 
 [node name="Vorstadt" type="Node2D" unique_id=962263680]
 script = ExtResource("1_ll1tp")
@@ -83,11 +83,6 @@ waffe = "dmr"
 
 [node name="Automaten" type="Node2D" parent="Level/Objekte" unique_id=1646982260]
 
-[node name="Perk_revive" type="Node2D" parent="Level/Objekte/Automaten" unique_id=50956607]
-position = Vector2(88, 72)
-script = ExtResource("4_x5nyx")
-art = "Perk"
-
 [node name="Shop" type="Node2D" parent="Level/Objekte/Automaten" unique_id=1800093984]
 position = Vector2(200, 72)
 script = ExtResource("4_x5nyx")
@@ -103,34 +98,15 @@ position = Vector2(776, 72)
 script = ExtResource("4_x5nyx")
 art = "Stromschalter"
 
-[node name="Perk_health" type="Node2D" parent="Level/Objekte/Automaten" unique_id=731425370]
+[node name="Jukebox" type="Node2D" parent="Level/Objekte/Automaten" unique_id=731425370]
 position = Vector2(536, 216)
 script = ExtResource("4_x5nyx")
-art = "Perk"
-perk = "health"
-
-[node name="Perk_fire" type="Node2D" parent="Level/Objekte/Automaten" unique_id=592314227]
-position = Vector2(696, 216)
-script = ExtResource("4_x5nyx")
-art = "Perk"
-perk = "fire"
+art = "Jukebox"
 
 [node name="Werkbank" type="Node2D" parent="Level/Objekte/Automaten" unique_id=2049660825]
 position = Vector2(104, 376)
 script = ExtResource("4_x5nyx")
 art = "Werkbank"
-
-[node name="Perk_stamina" type="Node2D" parent="Level/Objekte/Automaten" unique_id=1157463046]
-position = Vector2(344, 376)
-script = ExtResource("4_x5nyx")
-art = "Perk"
-perk = "stamina"
-
-[node name="Perk_reload" type="Node2D" parent="Level/Objekte/Automaten" unique_id=1346405433]
-position = Vector2(552, 376)
-script = ExtResource("4_x5nyx")
-art = "Perk"
-perk = "reload"
 
 [node name="Quest" type="Node2D" parent="Level/Objekte" unique_id=930089677]
 

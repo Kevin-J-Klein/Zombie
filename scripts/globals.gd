@@ -8,7 +8,7 @@ const L_WORLD := 1      # Waende, Tueren, Kisten
 const L_PLAYER_BLOCK := 2  # Fenster: Spieler kommt nicht durch, Zombies und Kugeln schon
 const L_HURT := 4       # Trefferzonen der Zombies
 
-const START_POINTS := 500
+const START_POINTS := 50000
 const MAX_ZOMBIES_ALIVE := 24
 
 ## Waffen. damage = Schaden pro Kugel, rate = Sekunden zwischen Schuessen,
@@ -39,18 +39,22 @@ const SHOP_WEAPONS := ["smg", "uzi", "shotgun", "rifle", "dmr"]
 const FAV_WEAPON_BONUS := 1.1
 const ABILITY_ROUNDS := 5
 
+## Perks gibt es an der Jukebox (eine pro Level, braucht Strom): jedes Lied ist ein Perk.
+## "song" = Musikdatei res://audio/music/jukebox/<song>.ogg (oder .wav/.mp3).
+## Gospel (revive) darf nach dem Verbrauch wieder gekauft werden, kostet aber jedes Mal das Doppelte.
 const PERKS := {
-	"revive": {"name": "Zweite Chance", "cost": 1500, "power": false, "color": Color("#4aa8e0"),
+	"revive": {"name": "Gospel", "song": "gospel", "cost": 1500, "color": Color("#4aa8e0"),
 		"desc": "Rettet dich einmal vor dem Tod"},
-	"health": {"name": "Stahlhaut", "cost": 2500, "power": true, "color": Color("#e0483a"),
-		"desc": "Mehr Lebenspunkte"},
-	"fire": {"name": "Doppelfeuer", "cost": 2000, "power": true, "color": Color("#e0a030"),
+	"health": {"name": "Reggae", "song": "reggae", "cost": 2500, "color": Color("#e0483a"),
+		"desc": "Mehr Leben"},
+	"fire": {"name": "Punk", "song": "punk", "cost": 2000, "color": Color("#e0a030"),
 		"desc": "Schnellere Schussfolge"},
-	"reload": {"name": "Schnellhand", "cost": 3000, "power": true, "color": Color("#4ec06a"),
+	"reload": {"name": "Drum & Bass", "song": "drum_and_bass", "cost": 3000, "color": Color("#4ec06a"),
 		"desc": "Doppelt so schnell nachladen"},
-	"stamina": {"name": "Marathon", "cost": 2000, "power": true, "color": Color("#e0d040"),
+	"stamina": {"name": "Techno", "song": "techno", "cost": 2000, "color": Color("#e0d040"),
 		"desc": "Länger und schneller sprinten"},
 }
+const SONG_SECONDS := 10.0   ## so lange laeuft ein Lied nach dem Kauf
 
 const POWERUPS := {
 	"max_ammo": {"name": "Max. Munition", "tex": "Objects/Pickable/Ammo-crate_Green.png"},

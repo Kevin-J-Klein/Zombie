@@ -45,8 +45,12 @@ var gnomes := 0
 
 var seen_kinds := {}                     # Arten, die schon angekuendigt wurden
 var used_revive := false   # fuer den Auftrag "ohne Zweite Chance"
+var revive_uses := 0       # so oft hat Gospel schon gerettet (Preis verdoppelt sich jedes Mal)
+var song_t := 0.0          # Restzeit des Jukebox-Lieds
+var song_id := ""          # Perk-ID des Lieds, das gerade laeuft
 
 var menu_open := false
+var menu_kind := "shop"    # welches Kaufmenue offen ist: "shop" oder "jukebox"
 var shop_block_t := 0.0
 var over := false
 var won := false
@@ -95,6 +99,11 @@ func _process(delta: float) -> void:
 		return
 	time_played += delta
 	shop_block_t -= delta
+	if song_t > 0.0:
+		song_t -= delta
+		if song_t <= 0.0:
+			song_id = ""
+			Audio.musik("")   # zurueck zur Level-Musik (im Moment: keine)
 	insta_kill_t = maxf(0.0, insta_kill_t - delta)
 	double_points_t = maxf(0.0, double_points_t - delta)
 
@@ -221,7 +230,7 @@ func try_spend(cost: int) -> bool:
 
 func set_power() -> void:
 	power_on = true
-	announce("Strom eingeschaltet!", "Perk-Automaten und Upgrade-Werkbank sind jetzt aktiv")
+	announce("Strom eingeschaltet!", "Jukebox und Upgrade-Werkbank sind jetzt aktiv")
 
 
 func has_perk(id: String) -> bool:
@@ -245,6 +254,41 @@ func give_perk(id: String) -> void:
 
 func remove_perk(id: String) -> void:
 	perks.erase(id)
+
+
+## Preis eines Lieds an der Jukebox. Gospel wird nach jedem Gebrauch doppelt so teuer.
+func perk_cost(id: String) -> int:
+	var cost: int = G.PERKS[id]["cost"]
+	if id == "revive":
+		cost *= int(pow(2, revive_uses))
+	return cost
+
+
+func jukebox_items() -> Array[Dictionary]:
+	var items: Array[Dictionary] = []
+	for id in G.PERKS:
+		var p: Dictionary = G.PERKS[id]
+		var owned := has_perk(id)
+		items.append({"id": id, "label": "%s  –  %s%s" % [p["name"], p["desc"], "  (läuft)" if owned else ""],
+			"cost": perk_cost(id), "enabled": power_on and not owned})
+	return items
+
+
+func buy_song(id: String) -> void:
+	if not power_on or has_perk(id) or not G.PERKS.has(id):
+		return
+	if not try_spend(perk_cost(id)):
+		return
+	give_perk(id)
+	_play_song(id)
+
+
+## Spielt das Lied SONG_SECONDS lang. Fehlt die Datei (audio/music/jukebox/<song>),
+## bleibt es still; die Anzeige oben zeigt trotzdem, welches Lied laeuft (Platzhalter).
+func _play_song(id: String) -> void:
+	song_id = id
+	song_t = G.SONG_SECONDS
+	Audio.musik("jukebox/" + G.PERKS[id]["song"])
 
 
 func apply_powerup(kind: String) -> void:
@@ -274,11 +318,32 @@ func splash(pos: Vector2, radius: float, amount: float) -> void:
 # ------------------------------------------------------------------ Shop
 
 func open_shop() -> void:
+	_open_menu("shop", "SHOP")
+
+
+func open_jukebox() -> void:
+	_open_menu("jukebox", "JUKEBOX")
+
+
+func _open_menu(kind: String, title: String) -> void:
 	if shop_block_t > 0.0:
 		return
+	menu_kind = kind
 	menu_open = true
 	player.input_enabled = false
-	hud.open_shop()
+	hud.open_shop(title)
+
+
+## Eintraege des offenen Kaufmenues (Shop oder Jukebox)
+func menu_items() -> Array[Dictionary]:
+	return jukebox_items() if menu_kind == "jukebox" else shop_items()
+
+
+func buy_menu_item(id: String) -> void:
+	if menu_kind == "jukebox":
+		buy_song(id)
+	else:
+		buy_shop_item(id)
 
 
 func close_shop() -> void:
@@ -384,13 +449,14 @@ func on_player_hurt() -> void:
 func on_player_down() -> void:
 	if has_perk("revive"):
 		remove_perk("revive")
+		revive_uses += 1
 		player.hp = player.max_hp * 0.6
 		player.invuln = 3.0
 		for z in get_tree().get_nodes_in_group("zombies"):
 			if z.global_position.distance_to(player.global_position) < 60.0:
 				z.die(false, false)
 		fx_ring(player.global_position, 60.0, Color("#4aa8e0"))
-		announce("Zweite Chance verbraucht!")
+		announce("Gospel verbraucht!", "Wieder kaufbar für %d Punkte" % perk_cost("revive"))
 		return
 	_finish(false)
 

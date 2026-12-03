@@ -184,16 +184,28 @@ func run() -> void:
 	game.close_shop()
 	check(not game.menu_open and p.input_enabled, "Shop schliesst")
 
-	# --- Strom, Perks, Upgrade
-	level.objects["health"][0].interact(p)
-	check(not game.has_perk("health"), "Perk ohne Strom nicht kaufbar")
-	level.objects["revive"][0].interact(p)
-	check(game.has_perk("revive"), "Zweite Chance geht ohne Strom")
+	# --- Strom, Jukebox (Perks), Upgrade
+	check(level.objects.has("jukebox") and level.objects["jukebox"].size() == 1, "Genau eine Jukebox im Level")
+	var jukebox: Interactable = level.objects["jukebox"][0]
+	game.shop_block_t = 0.0
+	jukebox.interact(p)
+	check(not game.menu_open, "Jukebox ohne Strom gesperrt")
+	game.buy_song("revive")
+	check(not game.has_perk("revive"), "Gospel ohne Strom nicht kaufbar")
 	level.objects["power"][0].interact(p)
 	check(game.power_on, "Strom eingeschaltet")
-	for ch in ["health", "fire", "reload", "stamina"]:
-		level.objects[ch][0].interact(p)
-	check(game.perks.size() == 5 and p.max_hp == 250.0, "Alle 5 Perks gekauft, Stahlhaut wirkt")
+	jukebox.interact(p)
+	check(game.menu_open and game.menu_kind == "jukebox", "Jukebox-Menü offen")
+	check(game.menu_items().size() == 5, "Jukebox hat 5 Lieder")
+	for id in ["revive", "health", "fire", "reload", "stamina"]:
+		game.buy_song(id)
+	check(game.perks.size() == 5 and p.max_hp == 250.0, "Alle 5 Lieder gekauft, Reggae wirkt")
+	check(game.song_t > 0.0 and game.song_id == "stamina", "Zuletzt gekauftes Lied läuft")
+	var points_vorher: int = game.points
+	game.buy_song("health")
+	check(game.points == points_vorher, "Lied im Besitz nicht nochmals kaufbar")
+	game.close_shop()
+	check(not game.menu_open and p.input_enabled, "Jukebox schliesst")
 	for i in 4:
 		level.objects["upgrade"][0].interact(p)
 	check(p.weapon()["level"] == 3, "Waffe 3x aufgeruestet (%s)" % G.weapon_name(p.weapon()["id"], p.weapon()["level"]))
@@ -244,10 +256,11 @@ func run() -> void:
 	p = game.player
 	game.give_perk("revive")
 	p.take_damage(9999.0)
-	check(not game.over and p.hp > 0.0 and not game.has_perk("revive"), "Zweite Chance rettet einmal")
+	check(not game.over and p.hp > 0.0 and not game.has_perk("revive"), "Gospel rettet einmal")
+	check(game.perk_cost("revive") == 3000, "Gospel kostet nach Gebrauch das Doppelte")
 	p.invuln = 0.0
 	p.take_damage(9999.0)
-	check(game.over and not game.won, "Game Over ohne Zweite Chance")
+	check(game.over and not game.won, "Game Over ohne Gospel")
 	get_tree().paused = false
 
 

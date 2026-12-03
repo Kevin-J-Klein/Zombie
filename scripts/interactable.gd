@@ -2,12 +2,11 @@ class_name Interactable
 extends Node2D
 ## Alles, was man mit E benutzen kann (ausser Tueren und Fenstern):
 ## Wandkauf, Shop-Terminal, Mystery-Box, Upgrade-Werkbank, Stromschalter,
-## Funkgeraet und Perk-Automaten. "kind" bestimmt das Verhalten.
+## Funkgeraet und Jukebox (Perks). "kind" bestimmt das Verhalten.
 
 var game: Node
 var kind := ""
 var weapon_id := ""
-var perk_id := ""
 var reach := 27.0
 var sprite: Sprite2D
 
@@ -76,13 +75,10 @@ func prompt(player: Node) -> String:
 			if not game.power_on:
 				return "Funkgerät  –  kein Strom"
 			return "[E]  Funkgerät reparieren und Hilfe rufen"
-		"perk":
-			var p: Dictionary = G.PERKS[perk_id]
-			if game.has_perk(perk_id):
-				return ""
-			if p["power"] and not game.power_on:
-				return "%s  –  kein Strom" % p["name"]
-			return "[E]  %s  –  %d Punkte  (%s)" % [p["name"], p["cost"], p["desc"]]
+		"jukebox":
+			if not game.power_on:
+				return "Jukebox  –  kein Strom"
+			return "[E]  Jukebox  –  Lied wählen"
 	return ""
 
 
@@ -122,12 +118,9 @@ func interact(player: Node) -> void:
 		"radio":
 			if not game.radio_fixed and game.parts >= 3 and game.power_on:
 				game.fix_radio()
-		"perk":
-			var p: Dictionary = G.PERKS[perk_id]
-			if game.has_perk(perk_id) or (p["power"] and not game.power_on):
-				return
-			if game.try_spend(p["cost"]):
-				game.give_perk(perk_id)
+		"jukebox":
+			if game.power_on:
+				game.open_jukebox()
 
 
 func _ammo_cost() -> int:

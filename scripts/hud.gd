@@ -28,6 +28,7 @@ var low_rect: ColorRect
 var slots: Array[Dictionary] = []
 
 var shop_panel: PanelContainer
+var shop_title: Label
 var shop_list: VBoxContainer
 var shop_points: Label
 var shop_items: Array[Dictionary] = []
@@ -345,7 +346,8 @@ func _build_shop() -> void:
 	var pv := _menu_panel(500, 440)
 	shop_panel = pv[0]
 	var v: VBoxContainer = pv[1]
-	v.add_child(_title("SHOP"))
+	shop_title = _title("SHOP")
+	v.add_child(shop_title)
 	shop_points = _label("", 18, TEXT, false)
 	shop_points.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(shop_points)
@@ -422,7 +424,7 @@ func _process(delta: float) -> void:
 		else:
 			var pi := i - 2
 			if pi < game.perks.size():
-				icon.texture = Pack.file("Objects/Pickable/Canned-soup.png")
+				icon.texture = Pack.file("res://art/ui/icons/kassette.png")
 				icon.modulate = G.PERKS[game.perks[pi]]["color"]
 			else:
 				icon.texture = null
@@ -435,6 +437,8 @@ func _process(delta: float) -> void:
 		timers.append("Sofort-Kill %ds" % ceili(game.insta_kill_t))
 	if game.double_points_t > 0.0:
 		timers.append("Doppelte Punkte %ds" % ceili(game.double_points_t))
+	if game.song_t > 0.0:
+		timers.append("Jukebox: %s %ds" % [G.PERKS[game.song_id]["name"], ceili(game.song_t)])
 	timers_label.text = "     ".join(timers)
 
 	if announce_t > 0.0:
@@ -482,7 +486,9 @@ func flash(color: Color) -> void:
 
 # ------------------------------------------------------------------ Shop
 
-func open_shop() -> void:
+## Kaufmenue oeffnen (Shop oder Jukebox); die Eintraege liefert game.menu_items().
+func open_shop(title := "SHOP") -> void:
+	shop_title.text = title
 	shop_panel.visible = true
 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 	_rebuild_shop()
@@ -496,7 +502,7 @@ func close_shop() -> void:
 func _rebuild_shop() -> void:
 	for c in shop_list.get_children():
 		c.queue_free()
-	shop_items = game.shop_items()
+	shop_items = game.menu_items()
 	for i in shop_items.size():
 		var it: Dictionary = shop_items[i]
 		var b := _button("[%d]   %s   –   %d" % [i + 1, it["label"], it["cost"]], _buy.bind(it["id"]))
@@ -506,7 +512,7 @@ func _rebuild_shop() -> void:
 
 
 func _buy(id: String) -> void:
-	game.buy_shop_item(id)
+	game.buy_menu_item(id)
 	_rebuild_shop()
 
 
