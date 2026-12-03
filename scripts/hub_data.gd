@@ -71,11 +71,25 @@ const DESTINATIONS := {
 		"mission": "Noch im Bau", "unlock": {"dest": "tankstelle", "round": 15}, "pos": Vector2(0.50, 0.66)},
 	"militaerbasis": {"name": "Militärbasis", "scene": "", "skulls": 4, "bonus": 3.0, "areas": 7,
 		"mission": "Noch im Bau", "unlock": {"dest": "spital", "escapes": 1}, "pos": Vector2(0.80, 0.84)},
+	# Nur in der Entwicklungsversion sichtbar (debug): Vergleich der Rastergroessen 16 / 24 / 32
+	"testgelaende": {"name": "Testgelände", "scene": "res://scenes/test/aufloesung_test.tscn", "skulls": 0, "bonus": 0.0,
+		"areas": 1, "mission": "Auflösung vergleichen\n(nur Entwicklungsversion)", "unlock": {}, "pos": Vector2(0.26, 0.10),
+		"debug": true},
 }
 ## Strassen auf der Navi-Karte ("dorf" ist der Startpunkt)
 const NAVI_HOME := Vector2(0.14, 0.34)
 const NAVI_ROADS := [["dorf", "vorstadt"], ["vorstadt", "tankstelle"], ["vorstadt", "spital"],
-	["tankstelle", "militaerbasis"], ["spital", "militaerbasis"]]
+	["tankstelle", "militaerbasis"], ["spital", "militaerbasis"], ["dorf", "testgelaende"]]
+
+
+## Ziele, die im Navi erscheinen: Ziele mit "debug" nur in der Entwicklungsversion
+static func dest_ids() -> Array[String]:
+	var out: Array[String] = []
+	for id: String in DESTINATIONS:
+		if DESTINATIONS[id].get("debug", false) and not OS.is_debug_build():
+			continue
+		out.append(id)
+	return out
 
 
 static func unlock_text(dest_id: String) -> String:

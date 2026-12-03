@@ -42,7 +42,10 @@ func _draw() -> void:
 		water.append(p * size)
 	draw_colored_polygon(water, WATER)
 
+	var shown := HubData.dest_ids()
 	for r: Array in HubData.NAVI_ROADS:
+		if (r[0] != "dorf" and r[0] not in shown) or r[1] not in shown:
+			continue
 		var line := _route(_point(r[0]), _point(r[1]))
 		draw_polyline(line, INK, 9.0)
 		draw_polyline(line, ROAD, 5.0)
@@ -59,7 +62,7 @@ func _draw() -> void:
 	draw_colored_polygon(PackedVector2Array([h + Vector2(-10, -7), h + Vector2(0, -16), h + Vector2(10, -7)]), Color("#b4463c"))
 	_name("Dorf", h + Vector2(0, 28), CREAM)
 
-	for id: String in HubData.DESTINATIONS:
+	for id: String in HubData.dest_ids():
 		var p := _point(id)
 		var open := Save.dest_unlocked(id)
 		if id == selected:
@@ -88,7 +91,7 @@ func _name(text: String, pos: Vector2, color: Color) -> void:
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		for id: String in HubData.DESTINATIONS:
+		for id: String in HubData.dest_ids():
 			if event.position.distance_to(_point(id)) < 26.0:
 				picked.emit(id)
 				accept_event()

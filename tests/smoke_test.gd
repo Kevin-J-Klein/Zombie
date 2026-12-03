@@ -45,6 +45,7 @@ func _ready() -> void:
 	await run_lamar()
 	await run_village()
 	await run_slots()
+	await run_testgelaende()
 	print("SMOKE RESULT: %d Fehler" % fails)
 	get_tree().quit(1 if fails > 0 else 0)
 
@@ -494,6 +495,31 @@ func _scenes_in(dir: String) -> Array[String]:
 	for d in DirAccess.get_directories_at(dir):
 		out.append_array(_scenes_in(dir + "/" + d))
 	return out
+
+
+# ------------------------------------------------------------------ Testgelaende (Aufloesungs-Vergleich)
+
+func run_testgelaende() -> void:
+	check("testgelaende" in HubData.dest_ids() and Save.dest_playable("testgelaende"),
+		"Testgelände im Navi (Entwicklungsversion) und befahrbar")
+	var t: AufloesungTest = load(HubData.DESTINATIONS["testgelaende"]["scene"]).instantiate()
+	add_child(t)
+	await wait(0.2)
+	var ok := true
+	for i in AufloesungTest.SIZES.size():
+		t.set_size_index(i)
+		var n: int = AufloesungTest.SIZES[i]
+		ok = ok and t.kacheln.get_width() == 4 * n and t.kacheln.get_height() == n
+		ok = ok and t.player_spr.texture.get_height() == n and t.zombie_spr.texture.get_height() == n
+		ok = ok and is_equal_approx(t.camera.zoom.x * n, AufloesungTest.SCREEN_PX_PER_TILE)
+	check(ok, "Testgelände: 16/24/32 laden, Mensch = 1 Kachel hoch, gleich viel Karte sichtbar")
+	check(not t.walkable(Vector2(0.5, 0.5)) and t.walkable(Vector2(5, 6)) and t.walkable(Vector2(9.5, 4.5)),
+		"Testgelände: Wände blockieren, Durchgang offen")
+	var start := t.zombie_tile.distance_to(t.player_tile)
+	await wait(1.0)
+	check(t.zombie_tile.distance_to(t.player_tile) < start, "Testgelände: Zombie läuft zum Spieler")
+	t.queue_free()
+	await get_tree().process_frame
 
 
 # ------------------------------------------------------------------ Speicherplaetze und Startbildschirm
