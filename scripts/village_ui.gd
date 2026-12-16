@@ -205,41 +205,35 @@ func _build_hud() -> void:
 ## Namensschilder schweben ueber den Orten und folgen der Kamera.
 ## Das Schild des Auftragsbretts bekommt ein "!", wenn es dort etwas Neues gibt.
 func _build_tags() -> void:
+	var nr := 0
 	for t: Dictionary in village.tags:
-		var p := PanelContainer.new()
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.12, 0.08, 0.14, 0.8)
-		sb.set_corner_radius_all(4)
-		sb.content_margin_left = 10
-		sb.content_margin_right = 10
-		sb.content_margin_top = 2
-		sb.content_margin_bottom = 3
-		p.add_theme_stylebox_override("panel", sb)
-		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ort := _ort_zu(t["pos"])
+		var art := _schild_art(ort)
 		var h := _hbox(8)
 		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		h.add_child(_label(t["text"], 15))
+		var taste := _icon(Pack.tex("ui/taste_e"), 22, 24)
+		h.add_child(taste)
+		h.add_child(_label(t["text"], 17, UiStil.UI_INK))
 		if t.get("alert", false):
-			alert_label = _label("!", 18, ORANGE)
+			alert_label = _label("!", 20, Color("#b0281c"))
 			h.add_child(alert_label)
-		p.add_child(h)
-		root.add_child(p)
-		tags.append({"node": p, "pos": t["pos"]})
+		var p := _schild_node(h, art, nr)
+		# E-Taste erscheint, sobald man den Ort benutzen kann (seine Reichweite, nicht die des Schilds)
+		var ziel: Vector2 = ort.get("pos", t["pos"])
+		tags.append({"node": p, "pos": t["pos"], "ziel": ziel, "reach": ort.get("reach", 20.0),
+			"taste": taste, "nah": 0.0})
+		nr += 1
 	# Namensschild der Bewohner (folgt der Figur, Name je nach Charakter)
 	for npc: VillageNpc in village.npcs:
-		var p := PanelContainer.new()
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.12, 0.08, 0.14, 0.65)
-		sb.set_corner_radius_all(4)
-		sb.content_margin_left = 8
-		sb.content_margin_right = 8
-		sb.content_margin_bottom = 2
-		p.add_theme_stylebox_override("panel", sb)
-		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var l := _label("", 13)
-		p.add_child(l)
-		root.add_child(p)
-		tags.append({"node": p, "follow": npc, "label": l})
+		var h := _hbox(6)
+		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var taste := _icon(Pack.tex("ui/taste_e"), 18, 20)
+		h.add_child(taste)
+		var l := _label("", 15, UiStil.UI_INK)
+		h.add_child(l)
+		var p := _schild_node(h, "", nr)
+		tags.append({"node": p, "follow": npc, "label": l, "taste": taste, "nah": 0.0, "reach": npc.reach})
+		nr += 1
 	# Sprechblase
 	bubble = PanelContainer.new()
 	var bs := StyleBoxFlat.new()
@@ -281,8 +275,19 @@ func _process(delta: float) -> void:
 			world = npc.global_position + Vector2(0, -22)
 		else:
 			world = t["pos"]
+		# in der Naehe: Taste E einblenden, Schild hebt sich leicht und wird ganz deckend
+		var nah := 0.0
+		if is_instance_valid(village.player):
+			var ziel: Vector2 = t["follow"].global_position if t.has("follow") else t["ziel"]
+			nah = 1.0 if village.player.global_position.distance_to(ziel) < t["reach"] else 0.0
+		t["nah"] = move_toward(t["nah"], nah, delta * 6.0)
+		var taste: Control = t["taste"]
+		taste.visible = t["nah"] > 0.01
+		taste.modulate.a = t["nah"]
+		node.modulate.a = 0.82 + 0.18 * t["nah"]
 		node.reset_size()
-		node.position = (xf * world - node.size * Vector2(0.5, 1.0)).round()
+		node.pivot_offset = node.size * Vector2(0.5, 1.0)
+		node.position = (xf * world - node.size * Vector2(0.5, 1.0) - Vector2(0, 6.0 * t["nah"])).round()
 	if bubble.visible:
 		bubble_t -= delta
 		bubble.modulate.a = clampf(bubble_t / 0.4, 0.0, 1.0)
@@ -291,6 +296,34 @@ func _process(delta: float) -> void:
 		else:
 			bubble.reset_size()
 			bubble.position = (xf * (bubble_node.global_position + Vector2(0, -24)) - bubble.size * Vector2(0.5, 1.0)).round()
+
+
+## Der Ort, zu dem ein Schild gehoert (naechster innerhalb von 80 px), sonst {}
+func _ort_zu(pos: Vector2) -> Dictionary:
+	var best := {}
+	var best_d := 80.0
+	for spot: Dictionary in village.spots:
+		var d: float = pos.distance_to(spot["pos"])
+		if d < best_d:
+			best_d = d
+			best = spot
+	return best
+
+
+## Farbe des Schildrands nach dem Ort: Haendler = Messing, Auftragsbrett = Rot
+func _schild_art(ort: Dictionary) -> String:
+	return {"shop": "messing", "board": "rot"}.get(ort.get("kind", ""), "")
+
+
+## Holzschild um den Inhalt, leicht schief (jedes Schild etwas anders)
+func _schild_node(inhalt: Control, art: String, nr: int) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UiStil.schild(art))
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.rotation_degrees = [-2.0, 1.5, -1.0, 2.0, 0.5, -1.5][nr % 6]
+	p.add_child(inhalt)
+	root.add_child(p)
+	return p
 
 
 func set_prompt(text: String) -> void:

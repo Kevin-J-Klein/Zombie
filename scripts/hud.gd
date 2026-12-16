@@ -192,7 +192,7 @@ func _build_points_and_objective() -> void:
 	box.add_child(p)
 
 	var o := PanelContainer.new()
-	o.add_theme_stylebox_override("panel", G.panel_style(Color(0.17, 0.11, 0.21, 0.78), Color("#c3b7a4"), 3))
+	o.add_theme_stylebox_override("panel", G.panel_style(Color(0.16, 0.09, 0.06, 0.82), Color("#a8743c"), 3))
 	o.size_flags_horizontal = Control.SIZE_SHRINK_END
 	var v := VBoxContainer.new()
 	v.add_child(_label("ZIEL", 12, Color("#f2c230"), false))
@@ -211,7 +211,7 @@ func _build_contracts(box: VBoxContainer) -> void:
 	if active.is_empty():
 		return
 	contract_panel = PanelContainer.new()
-	contract_panel.add_theme_stylebox_override("panel", G.panel_style(Color(0.17, 0.11, 0.21, 0.78), Color("#c3b7a4"), 3))
+	contract_panel.add_theme_stylebox_override("panel", G.panel_style(Color(0.16, 0.09, 0.06, 0.82), Color("#a8743c"), 3))
 	contract_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
 	contract_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var v := VBoxContainer.new()

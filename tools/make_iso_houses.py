@@ -20,11 +20,14 @@ Ausgabe (art/haeuser_iso/):
 - <name>.png          das Haus mit Schatten auf transparentem Grund
 - haeuser.json        Grundstueck in Kacheln, "ursprung" = Pixel der oberen Grundstuecksecke
                       (auf die obere Ecke einer Kachel legen), "anker" = Pixel der vorderen Ecke
-- boden.png           Bodenkacheln 64x32 nebeneinander (4x Gras, 2x Erde, 2x Wasser) fuer ein Godot-TileSet
+- boden.png           Bodenkacheln 64x32 nebeneinander (4x Gras, 2x Erde, 2x Wasser, 2x Asphalt) fuer ein Godot-TileSet
 - boden_ufer.png      Gras-Wasser-Uferkacheln, gleich aufgebaut (1 = Ecke ist Wasser)
+- boden_asphaltrand.png Gras-Asphalt-Kanten, gleich aufgebaut (1 = Ecke ist Asphalt)
 - boden_uebergang.png Gras-Erde-Uebergaenge, alle 16 Eckkombinationen als 4x4-Raster
                       (Index = oben + 2*rechts + 4*unten + 8*links; 1 = Ecke ist Erde)
 - vorschau.png        alles auf dem 64x32-Raster, mit Spielfigur und Zombies (2x vergroessert)
+- begehbar/           begehbare Haeuser in Ebenen (innen, vorne, vorne_tief, dach); in haeuser.json
+                      steht unter <name>_begehbar der Innenraum und die Tuer als Anteil des Grundstuecks
 - spiel/              Spielobjekte: Wandstuecke, kaufbare Tueren (zu/offen), Barrikaden-Fenster mit
                       0..5 Brettern, Pickups (Funkteil, Munition, Sofort-Kill, Doppelte Punkte, Bombe)
                       und schatten_pickup.png; je in _x und _y (Wandrichtung), eine Kachel lang
@@ -86,6 +89,17 @@ RAMPEN = {
     "stroh": [(54, 40, 24), (88, 66, 36), (124, 96, 52), (156, 124, 70), (184, 152, 92)],
     "schilf": [(52, 56, 26), (82, 90, 36), (116, 120, 50), (150, 148, 66), (180, 172, 90)],
     "pilz": [(70, 20, 18), (118, 36, 26), (162, 58, 38), (198, 90, 58), (226, 150, 110)],
+    "lack_schwarz": [(14, 14, 18), (24, 24, 30), (38, 38, 46), (58, 58, 66), (86, 86, 92)],
+    "lack_oliv": [(30, 34, 22), (48, 54, 32), (70, 76, 44), (94, 98, 58), (120, 122, 76)],
+    "blaulicht": [(20, 30, 80), (30, 60, 150), (60, 110, 220), (120, 170, 250), (190, 220, 255)],
+    "lack_blau": [(20, 28, 44), (32, 46, 70), (48, 68, 98), (72, 94, 124), (104, 124, 148)],
+    "lack_weiss": [(80, 78, 76), (124, 120, 114), (168, 162, 152), (204, 198, 186), (228, 224, 212)],
+    "gruen_licht": [(30, 80, 40), (50, 140, 60), (90, 200, 90), (150, 234, 140), (210, 250, 200)],
+    "container": [(24, 40, 34), (36, 62, 50), (52, 86, 68), (72, 110, 86), (98, 136, 108)],
+    "laub_dunkel": [(20, 30, 20), (30, 46, 28), (44, 64, 36), (62, 86, 46), (86, 110, 58)],
+    "beere": [(60, 10, 30), (110, 20, 50), (160, 40, 70), (200, 80, 100), (230, 140, 150)],
+    "gras_trocken": [(84, 66, 34), (124, 100, 50), (162, 134, 68), (194, 166, 92), (220, 196, 124)],
+    "farn": [(24, 48, 26), (36, 72, 34), (54, 100, 44), (78, 128, 58), (110, 156, 78)],
     "gelb_warn": [(110, 84, 20), (170, 130, 30), (214, 170, 44), (238, 204, 80), (250, 226, 130)],
     "gold": [(90, 60, 16), (150, 104, 28), (204, 152, 46), (236, 196, 90), (252, 230, 150)],
     "fass_rot": [(60, 16, 14), (104, 28, 22), (150, 44, 32), (186, 70, 46), (214, 106, 70)],
@@ -167,6 +181,7 @@ RUSTIKAL = dict(rampen=RUSTIKAL_RAMPEN, umriss_farbe=(38, 17, 19), schatten=(38,
                 gras=((86, 82, 48), (66, 66, 40), (120, 112, 62), (96, 92, 54)),
                 erde=((117, 77, 54), (92, 58, 42), (150, 102, 66), (130, 86, 58)),
                 wasser=((34, 70, 76), (24, 50, 58), (110, 150, 140), (40, 80, 86)),
+                asphalt=((66, 60, 60), (44, 40, 42), (104, 96, 88), (74, 68, 66)),
                 kantenlicht=True, ao=True, schindel_gross=True)
 
 STILE = {
@@ -314,8 +329,14 @@ class Haus:
         self.koerper = []
         self.dekor = []  # (x0,y0,z0,x1,y1,z1, material) - faerbt Flaechen in diesem Bereich um
         self.seed = seed
+        self.akt_ebene = "alle"   # begehbare Haeuser: in welche Bild-Ebene neue Teile kommen
+
+    def ebene(self, name):
+        """Ab jetzt hinzugefuegte Teile gehoeren zu dieser Ebene (innen / vorne / vorne_tief / dach)."""
+        self.akt_ebene = name
 
     def add(self, k):
+        k.ebene = self.akt_ebene
         self.koerper.append(k)
         return k
 
@@ -658,7 +679,7 @@ def rendere(haus):
 
 # ---------------------------------------------------------------- Shader
 
-LAUB = {"laub", "laub_herbst", "nadeln", "laub_birke"}
+LAUB = {"laub", "laub_herbst", "nadeln", "laub_birke", "laub_dunkel"}
 
 
 def _rampe(name, idx):
@@ -1048,11 +1069,11 @@ def sh_gummi(P, Nrm, st, lok, seed):
     return _rampe("gummi", st - (_modo(u + v, 2) < 0.7).astype(int))
 
 
-def sh_lack(P, Nrm, st, lok, seed):
+def sh_lack(P, Nrm, st, lok, seed, rampe="lack_rot", rost_ab=0.58):
     """Alter Autolack mit Rostflecken und Dellen."""
     u, v = _uv(P, Nrm)
-    farbe = _rampe("lack_rot", st - (rauschen(u / 3, v / 3, seed=seed) > 0.7).astype(int))
-    rost = rauschen(u / 4, v / 4, seed=seed + 5) > 0.58
+    farbe = _rampe(rampe, st - (rauschen(u / 3, v / 3, seed=seed) > 0.7).astype(int))
+    rost = rauschen(u / 2.5, v / 2.5, seed=seed + 5) > rost_ab
     farbe[rost] = _rampe("rost", st[rost])
     return farbe
 
@@ -1181,6 +1202,49 @@ def sh_tuerbretter(P, Nrm, st, lok, seed):
     return _rampe("brett", idx)
 
 
+_FRAGE = ["01110", "10001", "00001", "00110", "00100", "00000", "00100"]
+
+
+def sh_fragezeichen(P, Nrm, st, lok, seed):
+    """Mystery-Box: dunkles Holz mit leuchtendem Fragezeichen (5x7-Raster ueber die Flaeche)."""
+    lu, lv, b, h = lok.T
+    lu = np.where(Nrm[:, 0] > 0.5, b - lu, lu)        # auf der rechten Seite laeuft u nach links -> spiegeln
+    farbe = _rampe("holz", np.clip(st - 1, 0, 4))
+    gx = np.floor(lu / np.maximum(b, 1e-6) * 5).astype(int).clip(0, 4)
+    gy = (6 - np.floor(lv / np.maximum(h, 1e-6) * 7).astype(int)).clip(0, 6)
+    an = np.array([[_FRAGE[y][x] == "1" for x in range(5)] for y in range(7)])
+    glyph = an[gy, gx]
+    farbe[glyph] = _rampe("licht", np.full(glyph.sum(), 4))
+    return farbe
+
+
+def sh_kreide(P, Nrm, st, lok, seed):
+    """Wandkauf: Bretter mit Kreide-Umriss einer Waffe und Preisstrichen."""
+    lu, lv, b, h = lok.T
+    u, v = _uv(P, Nrm)
+    farbe = _rampe("brett", st - (_modo(v, 3) < 0.8).astype(int))
+    rahmen = (lu < 0.7) | (lu > b - 0.7) | (lv < 0.7) | (lv > h - 0.7)
+    farbe[rahmen] = _rampe("leinen", np.full(rahmen.sum(), 4))
+    preis = (lv < h * 0.22) & (lv > h * 0.1) & (_modo(lu, 1.6) < 0.8) & (lu > b * 0.55) & (lu < b * 0.9)
+    farbe[preis] = _rampe("leinen", np.full(preis.sum(), 4))
+    return farbe
+
+
+def sh_autoglas(P, Nrm, st, lok, seed):
+    """Autoscheibe: dunkel spiegelnd, schraege helle Reflexstreifen."""
+    idx = np.clip(st - 1, 0, 2)
+    glanz = _modo(P[:, 0] + P[:, 2] * 1.3 + P[:, 1] * 0.3, 9) < 1.6
+    return _rampe("glas", idx + glanz.astype(int) * 2)
+
+
+def sh_reifen(P, Nrm, st, lok, seed):
+    """Reifen: dunkles Gummi mit Profil auf der Lauffläche."""
+    seite = np.abs(Nrm[:, 1]) > 0.8
+    profil = _modo(P[:, 0] * 2 + P[:, 2] * 2, 2) < 0.8
+    idx = st - 1 - (profil & ~seite).astype(int)
+    return _rampe("gummi", idx)
+
+
 def sh_fass(rampe):
     def f(P, Nrm, st, lok, seed):
         u, v = _uv(P, Nrm)
@@ -1231,6 +1295,13 @@ SHADER = {
     "gummi": sh_gummi,
     "loch": sh_einfach("dunkel", -3),
     "lack": sh_lack,
+    "lack_s": lambda P, N, st, lok, seed: sh_lack(P, N, st, lok, seed, "lack_schwarz", 0.85),
+    "lack_o": lambda P, N, st, lok, seed: sh_lack(P, N, st, lok, seed, "lack_oliv", 0.8),
+    "autoglas": sh_autoglas,
+    "reifen": sh_reifen,
+    "blaulicht": sh_einfach("blaulicht", 1),
+    "lack_b": lambda P, N, st, lok, seed: sh_lack(P, N, st, lok, seed, "lack_blau"),
+    "lack_w": lambda P, N, st, lok, seed: sh_lack(P, N, st, lok, seed, "lack_weiss", 0.82),
     "sandsack": sh_sandsack,
     "halm": sh_halm,
     "laden_innen": sh_laden_innen,
@@ -1244,6 +1315,16 @@ SHADER = {
     "brett": sh_bretter("brett"),
     "brett_neu": sh_bretter("brett_neu"),
     "heu": sh_heu,
+    "laub_dunkel": sh_blatt("laub_dunkel"),
+    "beere": sh_einfach("beere", 1),
+    "gras_trocken": sh_einfach("gras_trocken"),
+    "farn": sh_einfach("farn"),
+    "lack_blau": sh_einfach("lack_blau"),
+    "lack_weiss": sh_einfach("lack_weiss"),
+    "gruen_licht": sh_einfach("gruen_licht", 2),
+    "container": sh_plane("container"),
+    "fragezeichen": sh_fragezeichen,
+    "kreide": sh_kreide,
     "gold": sh_einfach("gold"),
     "fass_rot_band": sh_fass("fass_rot"),
     "platine": sh_einfach("platine"),
@@ -2126,24 +2207,185 @@ def wegweiser():
     return h
 
 
+# ---------------------------------------------------------------- Fahrzeuge
+# Alle Fahrzeuge schauen nach +x (Front rechts unten im Bild). Baukasten: gefaste Karosserie,
+# Glaskabine mit Dach und Saeulen, Raeder in den Radkaesten, Lichter, Stossstangen, Spiegel.
+
+def fase_kiste(h, x0, x1, y0, y1, z0, z1, f, mat, vorne_tiefer=0.0, hinten_tiefer=0.0):
+    """Kiste mit abgeschraegten oberen Kanten (wirkt gerundet). vorne/hinten_tiefer: Oberkante faellt ab."""
+    pts = []
+    for x, dz in ((x0, hinten_tiefer), (x1, vorne_tiefer)):
+        for y in (y0, y1):
+            pts.append((x, y, z0))
+            pts.append((x, y, z1 - f - dz))
+    for x, dz in ((x0 + f, hinten_tiefer), (x1 - f, vorne_tiefer)):
+        for y in (y0 + f, y1 - f):
+            pts.append((x, y, z1 - dz))
+    h.add(huelle(pts, mat))
+
+
+def kabine(h, x0, x1, y0, y1, z0, z1, mat, vorne=4.0, hinten=1.0, seite=1.0, kaputt=False):
+    """Glaskabine (Scheiben rundum), darauf das Dach und an den Ecken die Saeulen in Wagenfarbe.
+    vorne/hinten = wie weit die Scheiben oben nach innen geneigt sind."""
+    oben = [(x0 + hinten, y0 + seite), (x1 - vorne, y0 + seite), (x1 - vorne, y1 - seite), (x0 + hinten, y1 - seite)]
+    unten = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+    h.add(huelle([(x, y, z0) for x, y in unten] + [(x, y, z1) for x, y in oben], "autoglas"))
+    fase_kiste(h, x0 + hinten - 0.3, x1 - vorne + 0.3, y0 + seite - 0.3, y1 - seite + 0.3, z1, z1 + 1.0, 0.4, mat)
+    for (ux, uy), (ox, oy) in zip(unten, oben):                       # Saeulen
+        balken(h, (ux, uy, z0), (ox, oy, z1 + 0.3), 0.55, 0.5, mat)
+    mx = (x0 + x1) / 2
+    for y, oy in ((y0, y0 + seite), (y1, y1 - seite)):              # B-Saeule
+        balken(h, (mx, y, z0), (mx - 0.2, oy, z1 + 0.3), 0.5, 0.45, mat)
+    if kaputt:                                                         # Loch in der Frontscheibe
+        h.deko(x1 - vorne - 0.6, y0 + 3, z0 + 1.5, x1 + 0.6, y0 + 7, z1 - 1, "glas_kaputt")
+
+
+def raeder(h, xs, y0, y1, r=3.6, breite=2.6, platt=()):
+    """Raeder an beiden Seiten, leicht unter die Karosserie gesetzt; platt = Indizes mit plattem Reifen."""
+    for i, x in enumerate(xs):
+        for y in (y0 + breite / 2 - 0.6, y1 - breite / 2 + 0.6):
+            rr = r * (0.88 if i in platt else 1.0)
+            rad(h, x, y, rr, rr, breite, mat="reifen")
+            aussen = y0 - 0.65 if y < (y0 + y1) / 2 else y1 + 0.65
+            rad(h, x, aussen, rr * 0.45, rr * 0.45, 0.4, mat="blech")
+
+
+def lichter(h, x_front, x_heck, y0, y1, z, front="gelb"):
+    for y in (y0 + 1.0, y1 - 3.0):
+        h.box(x_front - 0.3, y, z, x_front + 0.5, y + 2.0, z + 1.6, front)
+        h.box(x_heck - 0.5, y, z, x_heck + 0.3, y + 2.0, z + 1.4, "rot")
+
+
+def stossstangen(h, x_front, x_heck, y0, y1, z0=3.0, z1=5.2, mat="blech"):
+    h.box(x_front - 0.5, y0 + 0.3, z0, x_front + 1.2, y1 - 0.3, z1, mat)
+    h.box(x_heck - 1.2, y0 + 0.3, z0, x_heck + 0.5, y1 - 0.3, z1, mat)
+    h.box(x_front + 1.2, (y0 + y1) / 2 - 2.2, z0 + 0.4, x_front + 1.4, (y0 + y1) / 2 + 2.2, z1 - 0.3, "leinen")   # Kennzeichen
+
+
+def spiegel(h, x, y0, y1, z, mat):
+    for y, d in ((y0, -1.6), (y1, 1.6)):
+        h.box(x - 0.8, y + min(0, d), z, x + 0.4, y + max(0, d), z + 1.4, mat)
+
+
 def autowrack():
-    """Rostiger Pickup ohne Reifenluft, Scheiben kaputt."""
-    h = Haus("autowrack", 40, 18, seed=18)
-    h.box(0, 0, 4, 40, 18, 13, "lack")                             # Unterbau
-    h.box(13, 1, 13, 27, 17, 22, "lack")                            # Kabine
-    h.deko(14, 16.4, 14, 26, 17.6, 21, "glas_kaputt")
-    h.deko(26.4, 2, 14, 27.6, 16, 21, "glas_kaputt")
-    h.box(27, 0.5, 13, 40, 17.5, 15, "lack")                        # Motorhaube
-    for y in (0, 16.5):                                             # Ladeflaeche: Bordwaende
-        h.box(0, y, 13, 13, y + 1.5, 17, "lack")
-    h.box(0, 0, 13, 1.5, 18, 17, "lack")
-    h.box(39.5, 2, 6, 40.5, 16, 10, "blech")                        # Stossstange
-    h.box(39.6, 2.5, 10, 40.4, 5, 12, "gelb")                       # Scheinwerfer
-    h.box(39.6, 13, 10, 40.4, 15.5, 12, "dunkel")
-    for x in (8, 32):
-        for y in (-0.5, 18.5):
-            rad(h, x, y, 4.2, 4.5, 3)
-    holzkiste(h, 3, 4, b=6, t=6, hoehe=5, z=13)
+    """Rostiger Pickup: kantige Kabine, lange Motorhaube mit Kuehlergrill, Ladeflaeche mit Kiste,
+    Reserverad und Kanister, heruntergeklappte Heckklappe, ein platter Reifen."""
+    h = Haus("autowrack", 44, 18, seed=18)
+    h.skala = 1.3                                      # Fahrzeuge im Verhaeltnis zur 32-px-Figur
+    L, B = 44, 17
+    fase_kiste(h, 16, L, 0, B, 3, 11, 1.3, "lack", vorne_tiefer=0.8)                 # Front + Motorhaube
+    fase_kiste(h, 0, 16.5, 0, B, 3, 8, 0.6, "lack")                                  # Ladeflaeche (Boden)
+    for y in (0, B - 1.2):                                                        # Bordwaende
+        fase_kiste(h, 0, 16.5, y, y + 1.2, 8, 12.5, 0.3, "lack")
+    h.box(15.5, 0, 8, 16.6, B, 12.5, "lack")
+    h.add(hexa([(-0.8, 0.6, 7.5), (0.2, 0.6, 7.5), (0.2, B - 0.6, 7.5), (-0.8, B - 0.6, 7.5),
+                (-5.0, 0.6, 4.5), (-4.0, 0.6, 4.5), (-4.0, B - 0.6, 4.5), (-5.0, B - 0.6, 4.5)], "lack", "lack"))  # Heckklappe offen
+    kabine(h, 16.6, 30, 0.6, B - 0.6, 11, 17.5, "lack", vorne=3.5, hinten=0.5, kaputt=True)
+    h.box(L - 0.2, 2.5, 5.2, L + 0.5, B - 2.5, 9.8, "dunkel")                    # Kuehlergrill
+    for z in (6.4, 7.8):
+        h.box(L + 0.4, 2.8, z, L + 0.6, B - 2.8, z + 0.3, "blech")
+    lichter(h, L, 0, 0, B, 8.2)
+    stossstangen(h, L, -0.2, 0, B)
+    spiegel(h, 29, 0, B, 13, "blech")
+    raeder(h, (8, 35), 0, B, r=3.8, platt=(1,))
+    holzkiste(h, 2, 3, b=6, t=6, hoehe=5, z=8)
+    rad(h, 11.5, 12.5, 9.0, 3.0, 2.0, mat="reifen", achse="x")                    # Reserverad
+    h.box(9, 3, 8, 12, 5, 12, "rot")                                              # Kanister
+    return h
+
+
+def auto(name="limousine", lack="lack_b"):
+    """Limousine-Wrack: niedrige Karosserie, Motorhaube und Kofferraum leicht abfallend, Glaskabine mit
+    geneigter Front- und Heckscheibe, eine Tuer steht offen, Frontscheibe eingeschlagen, platter Reifen."""
+    h = Haus(name, 40, 16, seed=147)
+    h.skala = 1.3                                      # Fahrzeuge im Verhaeltnis zur 32-px-Figur
+    L, B = 40, 16
+    fase_kiste(h, 0, L, 0, B, 3, 9.5, 1.4, lack, vorne_tiefer=1.0, hinten_tiefer=0.6)
+    kabine(h, 10, 28, 0.4, B - 0.4, 9.5, 15.5, lack, vorne=4.5, hinten=3.5, seite=1.2, kaputt=True)
+    h.add(hexa([(23.5, B, 4.0), (24.3, B, 4.0), (19.5, B + 6.5, 4.0), (18.7, B + 6.5, 4.0),
+                (23.5, B, 12.5), (24.3, B, 12.5), (19.5, B + 6.5, 12.5), (18.7, B + 6.5, 12.5)], lack, lack))  # offene Tuer
+    h.box(L - 0.2, 4, 5, L + 0.4, B - 4, 7.5, "dunkel")
+    lichter(h, L, 0, 0, B, 6.8)
+    stossstangen(h, L, 0, 0, B, 3.0, 4.8)
+    spiegel(h, 26.5, 0, B, 10.5, lack)
+    raeder(h, (8, 32), 0, B, r=3.4, platt=(0,))
+    return h
+
+
+def polizeiauto():
+    """Polizeiwagen: schwarz-weiss, Lichtbalken mit Rot und Blau auf dem Dach, Front eingedrueckt."""
+    h = Haus("polizeiauto", 40, 16, seed=150)
+    h.skala = 1.3                                      # Fahrzeuge im Verhaeltnis zur 32-px-Figur
+    L, B = 40, 16
+    fase_kiste(h, 0, L, 0, B, 3, 9.5, 1.4, "lack_s", vorne_tiefer=1.0, hinten_tiefer=0.6)
+    for y, d in ((-0.15, 0.5), (B - 0.35, 0.5)):                                   # weisse Tuerfelder
+        h.box(11, y, 4.2, 27, y + d, 9.0, "lack_w")
+    kabine(h, 10, 28, 0.4, B - 0.4, 9.5, 15.5, "lack_w", vorne=4.5, hinten=3.5, seite=1.2)
+    h.box(17, 4, 16.5, 21, 12, 17.3, "dunkel")                                     # Lichtbalken
+    h.box(17.3, 4.3, 17.3, 20.7, 8, 18.6, "rot")
+    h.box(17.3, 8, 17.3, 20.7, 11.7, 18.6, "blaulicht")
+    h.box(L - 0.2, 4, 5, L + 0.4, B - 4, 7.5, "dunkel")
+    lichter(h, L, 0, 0, B, 6.8)
+    stossstangen(h, L, 0, 0, B, 3.0, 4.8, mat="dunkel")
+    h.box(L + 1.0, 2, 3.0, L + 2.4, B - 2, 7.5, "dunkel")                         # Rammschutz
+    spiegel(h, 26.5, 0, B, 10.5, "lack_s")
+    raeder(h, (8, 32), 0, B, r=3.4)
+    return h
+
+
+def lieferwagen():
+    """Lieferwagen: hoher Kastenaufbau mit Dachtraeger, kurze Haube, geneigte Frontscheibe,
+    Schiebetuer offen (dunkler Laderaum), Hecktuer aufgeklappt, rote Firmenbeschriftung."""
+    h = Haus("lieferwagen", 46, 18, seed=148)
+    h.skala = 1.3                                      # Fahrzeuge im Verhaeltnis zur 32-px-Figur
+    L, B = 46, 18
+    fase_kiste(h, 0, 34, 0, B, 3, 26, 1.6, "lack_w")                                  # Kastenaufbau
+    fase_kiste(h, 33, L, 0, B, 3, 12, 1.4, "lack_w", vorne_tiefer=1.2)                 # Front
+    kabine(h, 33.5, 41.5, 0.5, B - 0.5, 12, 23.5, "lack_w", vorne=4.5, hinten=0.0, seite=0.8, kaputt=True)
+    h.deko(18, B - 0.6, 4, 30, B + 0.6, 23, "offen")                              # Schiebetuer offen
+    h.box(8, B, 4.5, 18.5, B + 0.6, 23, "lack_w")                                 # zurueckgeschobenes Tuerblatt
+    h.box(3, B - 0.3, 14, 16, B + 0.2, 17, "rot")                                 # Schriftzug-Streifen
+    h.box(20, -0.2, 14, 31, 0.3, 17, "rot")
+    h.add(hexa([(-0.5, B - 1, 4), (0.5, B - 1, 4), (0.5, B + 7, 4), (-0.5, B + 7, 4),
+                (-0.5, B - 1, 24), (0.5, B - 1, 24), (0.5, B + 7, 24), (-0.5, B + 7, 24)], "lack_w", "lack_w"))  # Hecktuer
+    h.deko(-0.6, 1, 4, 0.6, B - 1, 24, "offen")
+    for y in (2, B - 2):                                                          # Dachtraeger
+        h.box(2, y - 0.4, 26, 32, y + 0.4, 27, "blech")
+    for x in (4, 12, 20, 28):
+        h.box(x, 1.6, 26, x + 0.8, B - 1.6, 26.8, "blech")
+    h.box(L - 0.2, 3.5, 5, L + 0.4, B - 3.5, 9.5, "dunkel")
+    lichter(h, L, 0, 0, B, 8.5)
+    stossstangen(h, L, 0, 0, B)
+    spiegel(h, 40, 0, B, 17, "dunkel")
+    raeder(h, (7, 38), 0, B, r=3.8)
+    return h
+
+
+def militaerlaster():
+    """Militaerlaster: olivgruen, kantige Kabine, drei Achsen mit grossen Raedern, Ladeflaeche mit
+    gewoelbter Plane auf Spriegeln, Ersatzkanister, Seilwinde vorne."""
+    h = Haus("militaerlaster", 58, 20, seed=151)
+    h.skala = 1.3                                      # Fahrzeuge im Verhaeltnis zur 32-px-Figur
+    L, B = 58, 20
+    h.box(0, 1, 5, L, B - 1, 7, "dunkel")                                          # Rahmen
+    fase_kiste(h, 44, L, 0, B, 5, 15, 1.0, "lack_o", vorne_tiefer=1.5)            # Motor
+    kabine(h, 44, 52, 0.4, B - 0.4, 15, 24, "lack_o", vorne=1.5, hinten=0.0, seite=0.5)
+    h.box(0, 0, 7, 42, B, 9, "lack_o", oben="brett")                               # Ladeflaeche
+    for y in (0, B - 1):
+        h.box(0, y, 9, 42, y + 1, 13, "lack_o")
+    pts = []
+    for x in (0.2, 41.8):                                                          # Plane (Bogen)
+        for a in np.linspace(0, math.pi, 9):
+            pts.append((x, B / 2 + math.cos(a) * (B / 2 - 0.2), 13 + math.sin(a) * 9))
+        pts += [(x, 0.2, 9), (x, B - 0.2, 9)]
+    h.add(huelle(pts, "plane"))
+    h.box(L - 0.4, 3, 6, L + 0.6, B - 3, 12, "dunkel")
+    h.box(L + 0.6, 6, 6, L + 2.2, B - 6, 8.5, "blech")                             # Seilwinde
+    lichter(h, L, 0, 0, B, 11)
+    h.box(-0.8, 1, 5, 0.2, B - 1, 7.5, "dunkel")
+    for y in (1.5, B - 4.5):                                                       # Kanister am Heck
+        h.box(-2.5, y, 8, -0.4, y + 3, 13, "lack_o")
+    raeder(h, (8, 17, 48), 0, B, r=4.6, breite=3.0)
     return h
 
 
@@ -2954,6 +3196,678 @@ SPIEL_TEILE += [(pickup_funkteil, False), (pickup_munition, False), (pickup_sofo
                 (pickup_doppelte_punkte, False), (pickup_bombe, False)]
 
 
+# ---------------------------------------------------------------- Interaktive Objekte (interactable.gd)
+
+def wandkauf(name="wandkauf"):
+    """Wandkauf: Wandstueck mit Kreide-Rahmen, an zwei Haken haengt ein Gewehr, Preis darunter."""
+    h = wand(name)
+    L = ZAUN_L
+    h.deko(1.0, 1.15, 6.0, L - 0.6, 1.4, 18.5, "kreide")
+    for x in (3.0, L - 3.0):                                          # Haken
+        h.box(x - 0.3, 1.2, 13.0, x + 0.3, 2.2, 13.6, "blech")
+    balken(h, (3.8, 2.2, 12.6), (L - 0.8, 2.2, 15.2), 0.75, 0.6, "blech")         # Lauf
+    balken(h, (0.8, 2.2, 10.8), (4.4, 2.2, 12.9), 1.3, 1.0, "brett_neu")          # Schaft
+    h.box(4.8, 1.8, 9.4, 6.0, 2.7, 12.6, "dunkel")                     # Magazin
+    return h
+
+
+def mysterybox():
+    """Mystery-Box: alte Holzkiste mit Metallecken, Deckel einen Spalt offen, Licht dringt heraus,
+    leuchtendes Fragezeichen vorne und an der Seite."""
+    h = Haus("mysterybox", 16, 9, seed=130)
+    W, T, H = 16, 9, 12
+    h.box(0, 0, 0, W, T, H, "holz")
+    h.deko(3.5, T - 0.4, 1.5, 12.5, T + 0.4, 10.5, "fragezeichen")
+    h.deko(W - 0.4, 1.5, 1.5, W + 0.4, 7.5, 10.5, "fragezeichen")
+    for x in (0, W - 1.2):                                            # Metallecken
+        for y in (0, T - 1.2):
+            h.box(x - 0.1, y - 0.1, -0.1, x + 1.3, y + 1.3, H + 0.1, "blech")
+    h.box(0.2, 0.2, H, W - 0.2, T - 0.2, H + 0.6, "licht")            # Lichtspalt
+    h.add(hexa([(-0.2, -0.2, H + 0.6), (W + 0.2, -0.2, H + 0.6), (W + 0.2, T + 0.2, H + 1.2), (-0.2, T + 0.2, H + 1.2),
+                (-0.2, -0.2, H + 1.6), (W + 0.2, -0.2, H + 1.6), (W + 0.2, T + 0.2, H + 2.2), (-0.2, T + 0.2, H + 2.2)],
+               "holz", "holz"))
+    return h
+
+
+def upgrade_werkbank():
+    """Upgrade-Werkbank: schwerer Tisch mit Amboss, Schleifstein, Schraubstock, Werkzeugwand dahinter."""
+    h = Haus("upgrade_werkbank", 20, 10, seed=131)
+    for x in (0.5, 17.5):
+        for y in (0.5, 7.5):
+            h.box(x, y, 0, x + 2, y + 2, 10, "holz")
+    h.box(0, 0, 10, 20, 10, 12, "brett", oben="brett")
+    h.box(0, -1, 0, 20, 0, 24, "bretter_senk")                         # Werkzeugwand
+    for i, x in enumerate((2, 5, 8, 11, 14, 17)):
+        h.box(x, 0, 15 + (i % 2) * 2, x + 0.8, 0.8, 20 + (i % 2) * 2, "blech" if i % 2 else "holz")
+    h.add(huelle([(3, 3, 12), (9, 3, 12), (9, 7, 12), (3, 7, 12), (2, 3.5, 16), (11, 3.5, 16), (11, 6.5, 16),
+                  (2, 6.5, 16), (12.5, 5, 16)], "dunkel"))                # Amboss
+    rad(h, 15, 5, 15.5, 3.4, 1.2, mat="stein", achse="y")               # Schleifstein
+    h.box(14.5, 4.2, 12, 15.5, 5.8, 13, "holz")
+    h.box(17.5, 7, 12, 19.5, 9.5, 14, "blech")                         # Schraubstock
+    return h
+
+
+def stromschalter(name="stromschalter", an=False):
+    """Stromschalter: Sicherungskasten an einem Pfosten, grosser Hebel, Lampe rot (aus) oder gruen (an)."""
+    h = Haus(name, 8, 6, seed=132)
+    h.box(-1, -1, 0, 1, 1, 26, "holz", oben="holz")
+    h.box(-3.5, 1, 9, 3.5, 3.5, 19, "blech")
+    h.box(-3.6, 3.4, 15.5, 3.6, 3.6, 18.8, "warnstreifen")
+    w = 0.9 if an else -0.9
+    balken(h, (2.0, 3.8, 12.5), (2.0 + 1.5, 4.5, 12.5 + w * 4.5), 0.35, 0.3, "dunkel")
+    h.add(Kugel((2.0 + 1.5, 4.5, 12.5 + w * 4.8), 0.8, "rot"))
+    h.add(Kugel((-2.0, 3.7, 12.0), 0.8, "gruen_licht" if an else "rot"))
+    balken(h, (0, -1, 24), (-8, -2, 30), 0.25, 0.25, "dunkel")         # Kabel nach oben
+    return h
+
+
+def jukebox_iso():
+    """Jukebox: schmales Holzgehaeuse mit rundem Kopf (Halbzylinder), leuchtender Bogen, Plattenfenster,
+    Lautsprechergitter, Chromsockel."""
+    h = Haus("jukebox_iso", 10, 7, seed=133)
+    W, T = 10, 7
+    h.box(0, 0, 0, W, T, 17, "holz")
+    rad(h, W / 2, T / 2, 17, W / 2, T, mat="holz", achse="y")          # runder Kopf
+    rad(h, W / 2, T / 2 + 0.2, 17, W / 2 - 1.0, T + 0.3, mat="licht", achse="y")
+    rad(h, W / 2, T / 2 + 0.4, 17, W / 2 - 2.0, T + 0.7, mat="gelb", achse="y")
+    h.box(2.2, T - 0.2, 15, W - 2.2, T + 0.7, 19.5, "glas")             # Plattenfenster
+    h.deko(1.5, T - 0.5, 2.5, W - 1.5, T + 0.5, 9.5, "offen")         # Lautsprechergitter
+    for x in (0.6, W - 1.4):
+        h.box(x, T - 0.2, 1, x + 0.8, T + 0.5, 16.5, "rot")
+    h.box(1.5, T - 0.2, 10.5, W - 1.5, T + 0.5, 12, "licht")
+    h.box(-0.3, -0.3, 0, W + 0.3, T + 0.3, 1.2, "blech")
+    return h
+
+
+# ---------------------------------------------------------------- Tankstelle
+
+def tankstelle_shop():
+    """Tankstellen-Shop: flacher Bau, weisse Wand ueber Steinsockel, grosse (kaputte) Schaufenster,
+    roter Dachrand mit Schild, Klimageraet auf dem Dach."""
+    h = Haus("tankstelle_shop", 40, 28, seed=140)
+    W, T, WH = 40, 28, 26
+    h.box(-0.5, -0.5, 0, W + 0.5, T + 0.5, 5, "stein")
+    h.box(0, 0, 5, W, T, WH, "putz")
+    h.box(-1.5, -1.5, WH, W + 1.5, T + 1.5, WH + 1.5, "dachpappe", oben="dachpappe")
+    h.box(-1.6, -1.6, WH + 1.5, W + 1.6, T + 1.6, WH + 5, "rot", oben="dachpappe")
+    h.box(10, T + 1.6, WH + 1.8, 30, T + 2.2, WH + 4.6, "leinen")     # Schildflaeche
+    h.box(12, T + 2.2, WH + 2.6, 28, T + 2.5, WH + 3.8, "rot")
+    h.fenster("y", T, 2, 7, 12, 14, art="glas_kaputt", rahmen="blech")
+    h.fenster("y", T, 26, 7, 12, 14, art="vernagelt", rahmen="blech")
+    h.tuer("y", T, 16, 5, 7, 18, art="glas", rahmen="blech")
+    h.fenster("x", W, 6, 12, 8, 8, art="glas", rahmen="blech")
+    h.box(26, 6, WH + 1.5, 34, 13, WH + 6, "blech")                    # Klimageraet
+    h.box(W + 1, 18, 0, W + 5, 24, 7, "blech")                         # Gasflaschen-Kaefig
+    for y in (19.5, 22.5):
+        zylinder(h, W + 3, y, 1.3, 0, 6.5, "lack_w", n=8)
+    return h
+
+
+def tankstelle_dach():
+    """Tankstellendach: flaches Dach mit rot-weissem Rand auf vier Pfeilern (darunter kann man gehen)."""
+    h = Haus("tankstelle_dach", 36, 22, seed=141)
+    W, T = 36, 22
+    for x in (3, W - 5):
+        for y in (3, T - 5):
+            h.box(x, y, 0, x + 2, y + 2, 30, "lack_weiss", oben="lack_weiss")
+    h.box(0, 0, 30, W, T, 32, "lack_weiss", oben="dachpappe")
+    h.box(-0.3, -0.3, 32, W + 0.3, T + 0.3, 35.5, "rot", oben="dachpappe")
+    h.box(-0.4, -0.4, 33, W + 0.4, T + 0.4, 34, "lack_weiss")
+    return h
+
+
+def zapfsaeule():
+    """Zapfsaeule auf Betoninsel: rote Saeule mit Anzeige, Schlauch und Zapfpistole."""
+    h = Haus("zapfsaeule", 12, 8, seed=142)
+    h.box(-1, -1, 0, 13, 9, 1.5, "stein", oben="stein")
+    h.box(2, 1.5, 1.5, 10, 6.5, 17, "lack_w")
+    h.box(2, 1.5, 6, 10, 6.6, 12, "rot")
+    h.box(3.5, 6.5, 12.5, 8.5, 6.9, 15.5, "dunkel")
+    h.box(4.2, 6.9, 13.2, 7.8, 7.1, 14.8, "gruen_licht")
+    balken(h, (10, 4, 11), (13, 5.5, 3), 0.4, 0.4, "dunkel")
+    balken(h, (13, 5.5, 3), (11, 6.5, 8), 0.4, 0.4, "dunkel")
+    h.box(10.2, 4.5, 8, 11.2, 6.5, 10.5, "dunkel")
+    h.box(-0.5, 2, 1.5, 0.5, 6, 9, "warnstreifen")                     # Anfahrschutz
+    return h
+
+
+def preisschild():
+    """Preisschild-Mast der Tankstelle: hoher Pfahl mit rot-weisser Tafel."""
+    h = Haus("preisschild", 8, 6, seed=143)
+    h.box(-1.2, -1.2, 0, 1.2, 1.2, 40, "lack_weiss", oben="lack_weiss")
+    h.box(-6, -1, 30, 6, 1, 42, "lack_weiss")
+    h.box(-6.2, -1.2, 38, 6.2, 1.2, 42.4, "rot")
+    for z in (31.5, 34.5):
+        h.box(-4.5, 1, z, 4.5, 1.3, z + 1.8, "dunkel")
+    return h
+
+
+def telefonzelle():
+    h = Haus("telefonzelle", 8, 8, seed=144)
+    h.box(0, 0, 0, 8, 8, 1, "stein")
+    for x, y in ((0, 0), (7, 0), (7, 7), (0, 7)):
+        h.box(x, y, 1, x + 1, y + 1, 26, "rot")
+    h.box(1, 7.4, 1, 7, 7.8, 25, "glas_kaputt")
+    h.deko(1, 7.2, 2, 7, 7.9, 24, "glas_kaputt")
+    h.box(7.4, 1, 1, 7.8, 7, 25, "glas")
+    h.deko(7.2, 1, 2, 7.9, 7, 24, "glas")
+    h.box(-0.3, -0.3, 26, 8.3, 8.3, 28.5, "rot", oben="rot")
+    h.box(1, 1, 12, 3, 2.5, 17, "dunkel")
+    return h
+
+
+def muellcontainer():
+    h = Haus("muellcontainer", 16, 10, seed=145)
+    h.box(0, 0, 1.5, 16, 10, 11, "container")
+    h.add(hexa([(-0.3, -0.3, 11), (16.3, -0.3, 11), (16.3, 10.3, 13), (-0.3, 10.3, 13),
+                (-0.3, -0.3, 11.8), (16.3, -0.3, 11.8), (16.3, 10.3, 13.8), (-0.3, 10.3, 13.8)], "dachpappe", "dunkel"))
+    for x in (2, 14):
+        for y in (1, 9):
+            zylinder(h, x, y, 1.0, 0, 1.6, "dunkel", n=6)
+    muell = [(3, 11.5, 1.5), (9, 11.2, 1.2)]
+    for x, y, r in muell:
+        h.add(Kugel((x, y, r), r * 1.3, "plastik"))
+    return h
+
+
+def kanister():
+    h = Haus("kanister", 10, 8, seed=146)
+    for i, (x, y) in enumerate(((0, 0), (4.5, 0.5), (2, 4.5))):
+        h.box(x, y, 0, x + 3.5, y + 2, 5.5, "rot")
+        h.box(x + 0.8, y + 0.6, 5.5, x + 2.8, y + 1.4, 6.6, "rot")
+        h.box(x + 2.6, y + 0.7, 5.5, x + 3.3, y + 1.3, 7.0, "dunkel")
+    return h
+
+
+def markierung(name="strich_x", farbe="gelb", strich=True):
+    """Fahrbahnmarkierung als flacher Aufkleber, eine Kachel lang (entlang x)."""
+    h = Haus(name, ZAUN_L, 2, seed=149)
+    h.ohne_schatten = True
+    if strich:
+        h.box(1.5, -0.45, 0, ZAUN_L - 1.5, 0.45, 0.12, farbe, wirft_schatten=False)
+    else:
+        h.box(0, -0.45, 0, ZAUN_L, 0.45, 0.12, farbe, wirft_schatten=False)
+    return h
+
+
+INTERAKTIV = [(lambda: wandkauf("wandkauf_x"), True), (lambda: spiegel_xy(wandkauf("wandkauf_y")), True),
+              (mysterybox, True), (upgrade_werkbank, True),
+              (lambda: stromschalter("stromschalter_aus"), True), (lambda: stromschalter("stromschalter_an", an=True), True),
+              (jukebox_iso, True)]
+TANKSTELLE_HAEUSER = [tankstelle_shop, tankstelle_dach]
+TANKSTELLE_DEKO = [(zapfsaeule, True), (preisschild, True), (telefonzelle, True), (muellcontainer, True),
+                   (kanister, True), (lambda: auto("limousine", "lack_b"), True), (lieferwagen, True),
+                   (polizeiauto, True), (militaerlaster, True),
+                   (lambda: markierung("strich_x"), False), (lambda: spiegel_xy(markierung("strich_y")), False),
+                   (lambda: markierung("parklinie_x", "leinen", strich=False), False),
+                   (lambda: spiegel_xy(markierung("parklinie_y", "leinen", strich=False)), False)]
+
+
+# ---------------------------------------------------------------- Vegetation, Teil 2
+
+def busch_rund(name="busch_gross", mat="laub", groesse=1.0, seed=161):
+    """Grosser, runder Busch aus vielen Blattkugeln."""
+    h = Haus(name, 10, 10, seed=seed)
+    rnd = np.random.default_rng(seed)
+    balken(h, (0, 0, 0), (0.4, 0.3, 4), 1.0, 0.6)
+    blattbuschel(h, (0, 0, 7 * groesse), 9 * groesse, mat, rnd, n=int(90 * groesse), rmin=1.5, rmax=2.6,
+                 flach=0.75, oben=0.1)
+    return h
+
+
+def busch_beeren():
+    """Beerenstrauch: dunkles Laub mit roten Beeren."""
+    h = busch_rund("busch_beeren", "laub_dunkel", 0.75, seed=162)
+    rnd = np.random.default_rng(162)
+    for _ in range(26):
+        v = rnd.normal(size=3)
+        v /= np.linalg.norm(v)
+        h.add(Kugel((v[0] * 7.2, v[1] * 7.2, 5.2 + abs(v[2]) * 5.2), 0.9, "beere"))
+    return h
+
+
+def hecke(name="hecke_x"):
+    """Hecke, eine Kachel lang (entlang x), dicht und kantig geschnitten, etwas verwildert."""
+    h = Haus(name, ZAUN_L, 5, seed=163)
+    rnd = np.random.default_rng(163)
+    for _ in range(70):
+        x, y = rnd.uniform(0, ZAUN_L), rnd.uniform(-2.2, 2.2)
+        z = rnd.uniform(2, 13)
+        h.add(Kugel((x, y, z), rnd.uniform(1.6, 2.4), "laub_dunkel"))
+    return h
+
+
+def farn():
+    """Farn: Wedel strahlen aus der Mitte flach nach aussen."""
+    h = Haus("farn", 8, 8, seed=164)
+    rnd = np.random.default_rng(164)
+    for i in range(9):
+        a = i * 2 * math.pi / 9 + rnd.uniform(-0.2, 0.2)
+        l = rnd.uniform(6, 9)
+        spitze = (math.cos(a) * l, math.sin(a) * l, rnd.uniform(1.5, 3.5))
+        mitte = (math.cos(a) * l * 0.5, math.sin(a) * l * 0.5, rnd.uniform(4, 6.5))
+        balken(h, (0, 0, 0.5), mitte, 0.9, 0.8, "farn", wirft_schatten=False)
+        balken(h, mitte, spitze, 0.8, 0.3, "farn", wirft_schatten=False)
+    return h
+
+
+def grasbuendel(name="hohes_gras", mat="halm", n=28, hoehe=(8, 15), breite=6, seed=165):
+    """Buendel langer Halme (hohes Gras, trockenes Gras, Unkraut)."""
+    h = Haus(name, 8, 8, seed=seed)
+    rnd = np.random.default_rng(seed)
+    for _ in range(n):
+        x, y = rnd.uniform(-breite, breite), rnd.uniform(-breite * 0.8, breite * 0.8)
+        hz = rnd.uniform(*hoehe)
+        dx, dy = rnd.uniform(-3, 3), rnd.uniform(-3, 3)
+        balken(h, (x, y, 0), (x + dx, y + dy, hz), 0.5, 0.2, mat, wirft_schatten=False)
+    return h
+
+
+def grasflecken():
+    """Flacher, dichter Grasflecken (bricht die Bodenkacheln optisch auf)."""
+    h = Haus("grasflecken", 12, 10, seed=166)
+    rnd = np.random.default_rng(166)
+    for _ in range(60):
+        x, y = rnd.uniform(-8, 8), rnd.uniform(-6, 6)
+        if (x / 8) ** 2 + (y / 6) ** 2 > 1:
+            continue
+        hz = rnd.uniform(2, 5)
+        balken(h, (x, y, 0), (x + rnd.uniform(-1, 1), y + rnd.uniform(-1, 1), hz), 0.45, 0.2, "halm",
+               wirft_schatten=False)
+    return h
+
+
+def wildblumen():
+    h = grasbuendel("wildblumen", "halm", n=18, hoehe=(5, 10), breite=6, seed=167)
+    rnd = np.random.default_rng(167)
+    for _ in range(16):
+        x, y = rnd.uniform(-6, 6), rnd.uniform(-5, 5)
+        z = rnd.uniform(6, 10)
+        balken(h, (x, y, 0), (x, y, z), 0.25, 0.2, "halm", wirft_schatten=False)
+        h.add(Kugel((x, y, z + 0.3), 0.9, ["gelb", "stoff_rot", "leinen", "fass_blau"][int(rnd.integers(0, 4))],
+                    wirft_schatten=False))
+    return h
+
+
+VEGETATION = [(lambda: busch_rund(), True), (lambda: busch_rund("busch_klein", "laub", 0.55, seed=168), False),
+              (lambda: busch_rund("busch_herbst_gross", "laub_herbst", 0.9, seed=169), True),
+              (busch_beeren, True), (lambda: hecke("hecke_x"), True), (lambda: spiegel_xy(hecke("hecke_y")), True),
+              (farn, False), (lambda: grasbuendel(), False),
+              (lambda: grasbuendel("trockenes_gras", "gras_trocken", n=30, hoehe=(6, 12), seed=170), False),
+              (lambda: grasbuendel("unkraut", "farn", n=14, hoehe=(4, 9), breite=4, seed=171), False),
+              (grasflecken, False), (wildblumen, False)]
+
+
+# ---------------------------------------------------------------- Weitere Haeuser (heil und verfallen)
+
+def haus_klein():
+    """Kleines Haeuschen: Holzwaende, steiles Schindeldach mit Gaube, Vordach ueber der Tuer, Blumen."""
+    h = Haus("haus_klein", 30, 26, seed=171)
+    W, T, WH = 30, 26, 24
+    h.box(-1, -1, 0, W + 1, T + 1, 3, "stein")
+    h.box(0, 0, 3, W, T, WH, "holz")
+    for x, y in ((0, 0), (W, 0), (W, T), (0, T)):
+        h.box(x - 1.2, y - 1.2, 3, x + 1.2, y + 1.2, WH, "holz", oben="holz")
+    h.satteldach(0, 0, W, T, WH, 20, "schindel", "holz", ueber=3, dicke=2, kante="holz", first="y")
+    h.box(19, 7, 32, 24, 12, 50, "ziegel")
+    h.tuer("y", T, 4, 3, 8, 18, art="tuer", rahmen="holz")
+    h.pultdach(1.5, T + 0.3, 13.5, T + 5, 24.5, 22, "schindel", kante="holz", dicke=1.3)
+    h.fenster("y", T, 18, 10, 7, 8, art="fenster_licht", rahmen="holz")
+    h.fenster("y", T, 12, 30, 5, 5, art="glas", rahmen="holz")
+    h.fenster("x", W, 9, 10, 7, 8, art="glas", rahmen="holz")
+    h.box(17, T, 7.5, 26, T + 2.5, 9.5, "brett")
+    for i in range(4):
+        h.add(Kugel((18 + i * 2.2, T + 1.2, 10.2), 1.0, "stoff_rot" if i % 2 else "gelb"))
+    fass(h, W + 3, T - 4)
+    return h
+
+
+def wohnhaus():
+    """Zweistoeckiges Wohnhaus: Steinsockel, Putz unten, Holz oben, Balkon mit Gelaender, Walmdach."""
+    h = Haus("wohnhaus", 40, 32, seed=172)
+    W, T = 40, 32
+    h.box(-1, -1, 0, W + 1, T + 1, 4, "stein")
+    h.box(0, 0, 4, W, T, 30, "verputz")
+    h.box(-0.5, -0.5, 30, W + 0.5, T + 0.5, 56, "holz")
+    h.box(-1, -1, 29, W + 1, T + 1, 31, "holz")
+    h.walmdach(0, 0, W, T, 56, 0.8, "schindel_rot", ueber=3)
+    h.box(28, 6, 48, 34, 12, 78, "ziegel")
+    h.tuer("y", T, 16, 4, 9, 20, art="tuer", rahmen="holz")
+    for u in (4, 30):
+        h.fenster("y", T, u, 12, 7, 10, art="fenster_licht", rahmen="rahmen")
+    for u in (4, 16, 30):
+        h.fenster("y", T + 0.5, u, 37, 7, 10, art="glas", rahmen="holz")
+    for u in (6, 20):
+        h.fenster("x", W, u, 12, 7, 10, art="glas", rahmen="rahmen")
+        h.fenster("x", W + 0.5, u, 37, 7, 10, art="fenster_licht", rahmen="holz")
+    # Balkon vorne im Obergeschoss
+    h.box(12, T, 30, 28, T + 6, 31.5, "brett", oben="brett")
+    gelaender(h, 12, 28, T + 5, 31.5, hoehe=7, abstand=2.5)
+    for x in (12, 26.5):
+        h.box(x, T + 4.5, 4, x + 1.5, T + 6, 30, "holz")
+    h.box(16, T + 2, 31.5, 20, T + 5, 35, "brett_neu")                  # Blumenkasten/Kiste
+    return h
+
+
+def werkstatt():
+    """Werkstatt: Ziegelbau mit flachem Pultdach, grosses Rolltor halb offen, Esse mit Rauchrohr, Werkbank vorm Haus."""
+    h = Haus("werkstatt", 40, 28, seed=173)
+    W, T = 40, 28
+    h.box(-1, -1, 0, W + 1, T + 1, 2, "stein")
+    h.box(0, 0, 2, W, T, 26, "ziegel")
+    h.pultdach(-2, -2, W + 2, T + 3, 31, 26, "wellblech", kante="holz")
+    h.tuer("y", T, 6, 2, 18, 18, art="offen", rahmen="blech")
+    h.box(6, T + 0.2, 13, 24, T + 0.8, 20, "blech")                     # halb hochgezogenes Rolltor
+    for z in (14.5, 16.5, 18.5):
+        h.box(6, T + 0.7, z, 24, T + 0.9, z + 0.4, "dunkel")
+    h.fenster("y", T, 29, 10, 7, 7, art="glas_kaputt", rahmen="blech")
+    h.fenster("x", W, 10, 10, 8, 7, art="glas", rahmen="blech")
+    zylinder(h, 33, 8, 1.6, 26, 44, "dunkel", n=8)                    # Rauchrohr
+    zylinder(h, 33, 8, 2.4, 44, 45.5, "dunkel", n=8)
+    werkbank_vorn = [(26, T + 3)]
+    for x, y in werkbank_vorn:
+        h.box(x, y, 0, x + 12, y + 5, 9, "holz", oben="brett")
+        h.box(x + 1, y + 1, 9, x + 4, y + 3, 11, "blech")
+    h.box(W + 2, 3, 0, W + 6, 9, 7, "rot")
+    reifenstapel_pos = (W + 4, 18)
+    for i in range(2):
+        zylinder(h, reifenstapel_pos[0], reifenstapel_pos[1], 3.5, i * 2.4, i * 2.4 + 2.4, "gummi")
+    return h
+
+
+def _efeu(h, x0, x1, y, z0, z1, rnd, n=30, achse="x"):
+    """Efeu/Bewuchs an einer Wand (kleine dunkle Blattkugeln, unten dichter)."""
+    for _ in range(n):
+        t = rnd.random()
+        z = z0 + (z1 - z0) * (rnd.random() ** 1.8)
+        p = x0 + (x1 - x0) * t
+        pos = (p, y, z) if achse == "x" else (y, p, z)
+        h.add(Kugel(pos, rnd.uniform(0.9, 1.6), "laub_dunkel"))
+
+
+def haus_verfallen():
+    """Verfallenes Haus: Dach zur Haelfte eingestuerzt (Sparren sichtbar, Schindeln liegen innen),
+    Fenster vernagelt oder zerbrochen, Putz abgeplatzt, Efeu, Schutt und Gestruepp ums Haus."""
+    h = Haus("haus_verfallen", 34, 28, seed=174)
+    W, T, WH = 34, 28, 26
+    rnd = np.random.default_rng(174)
+    h.box(-1, -1, 0, W + 1, T + 1, 3, "stein")
+    h.box(0, 0, 3, W, T, WH, "verputz")
+    h.box(0.2, 0.2, WH - 6, W - 0.2, T - 0.2, WH, "dunkel")             # dunkler Dachboden
+    for x, y in ((0, 0), (W, 0), (W, T), (0, T)):
+        h.box(x - 1.2, y - 1.2, 3, x + 1.2, y + 1.2, WH, "holz", oben="holz")
+    # Giebel und intakte hintere Dachhaelfte
+    yc, hoch = T / 2, 18
+    e = [(0, 0, WH), (W, 0, WH), (W, T, WH), (0, T, WH), (0, yc, WH + hoch), (W, yc, WH + hoch)]
+    h.add(flaechen_koerper(e, [[0, 1, 2, 3], [0, 3, 5, 4], [1, 2, 5, 4], [0, 1, 4], [3, 2, 5]], ["dunkel"] * 5))
+    k = hoch / yc
+    bot = [(-3, yc, WH + hoch), (W + 3, yc, WH + hoch), (W + 3, -3, WH - 3 * k), (-3, -3, WH - 3 * k)]
+    h.add(hexa(bot + [(p[0], p[1], p[2] + 2) for p in bot], "schindel", "holz"))
+    # vordere Dachhaelfte: nur ein Stueck links haelt noch, rechts eingestuerzt (Sparren + abgerutschtes Stueck)
+    bot = [(-3, yc, WH + hoch), (12, yc, WH + hoch), (12, T + 3, WH - 3 * k), (-3, T + 3, WH - 3 * k)]
+    h.add(hexa(bot + [(p[0], p[1], p[2] + 2) for p in bot], "schindel", "holz"))
+    for x in (15, 21, 27, 33):
+        balken(h, (x, yc, WH + hoch), (x, T + 1, WH - 1), 0.7, 0.6, "holz")
+    balken(h, (12, yc, WH + hoch + 0.5), (W + 2, yc, WH + hoch + 0.5), 1.0, 1.0, "holz")
+    h.add(hexa([(14, 10, WH - 5), (30, 10, WH - 5), (30, 20, WH - 1), (14, 20, WH - 1),
+                (14, 10, WH - 3.5), (30, 10, WH - 3.5), (30, 20, WH + 0.5), (14, 20, WH + 0.5)], "schindel", "holz"))
+    h.fenster("y", T, 4, 11, 7, 8, art="vernagelt", rahmen="holz")
+    h.tuer("y", T, 14, 3, 8, 18, art="offen", rahmen="holz")
+    h.fenster("y", T, 25, 11, 6, 8, art="glas_kaputt", rahmen="holz")
+    h.fenster("x", W, 10, 11, 8, 8, art="vernagelt", rahmen="holz")
+    h.deko(W - 0.6, 20, 5, W + 0.6, 26, 12, "stein")                     # abgeplatzter Putz
+    h.deko(2, T - 0.6, 15, 9, T + 0.6, 21, "stein")
+    _efeu(h, 0, 14, T + 0.8, 3, WH, rnd, n=40)
+    _efeu(h, 2, 18, W + 0.8, 3, 18, rnd, n=25, achse="y")
+    h.add(hexa([(16, T + 1, 3), (22, T + 1, 3), (22, T + 7, 0), (16, T + 7, 0),     # umgefallene Tuer
+                (16, T + 1, 3.7), (22, T + 1, 3.7), (22, T + 7, 0.7), (16, T + 7, 0.7)], "tuerbretter", "brett"))
+    for _ in range(7):                                                   # Schutt und Schindeln vorm Haus
+        x, y = rnd.uniform(18, W + 4), rnd.uniform(T + 1, T + 8)
+        b = rnd.uniform(2, 4)
+        h.box(x, y, 0, x + b, y + b * 0.6, rnd.uniform(0.6, 1.6), "schindel" if rnd.random() < 0.6 else "stein")
+    blattbuschel(h, (-3, T + 3, 3), 4, "laub", rnd, n=26, rmin=1.3, rmax=2.0)
+    blattbuschel(h, (W + 4, 4, 3), 4, "laub_dunkel", rnd, n=22, rmin=1.3, rmax=2.0)
+    return h
+
+
+def scheune_verfallen():
+    """Verfallene Scheune: fehlende Bretter (dunkle Luecken), Dach durchgebogen mit Loechern,
+    Tor aus den Angeln, Gras und Bewuchs."""
+    h = Haus("scheune_verfallen", 50, 32, seed=175)
+    W, T, WH = 50, 32, 28
+    rnd = np.random.default_rng(175)
+    h.box(-1, -1, 0, W + 1, T + 1, 2, "stein")
+    h.box(0, 0, 2, W, T, WH, "dunkel")                                 # Innenraum dunkel
+    # Bretterwaende vorne und rechts mit Luecken
+    for wand in ("y", "x"):
+        laenge = W if wand == "y" else T
+        x = 0.0
+        while x < laenge:
+            b = 3.0
+            if rnd.random() > 0.22 and not (wand == "y" and 18 <= x <= 32):
+                hz = WH - (rnd.uniform(0, 6) if rnd.random() < 0.25 else 0)
+                if wand == "y":
+                    h.box(x, T - 0.2, 2, x + b - 0.3, T + 0.6, hz, "bretter_senk")
+                else:
+                    h.box(W - 0.2, x, 2, W + 0.6, x + b - 0.3, hz, "bretter_senk")
+            x += b
+    for x, y in ((0, 0), (W, 0), (W, T), (0, T)):
+        h.box(x - 1.3, y - 1.3, 2, x + 1.3, y + 1.3, WH, "holz", oben="holz")
+    # Durchgebogenes Dach in Stuecken, zwei fehlen (Loecher)
+    yc, hoch = T / 2, 18
+    k = hoch / yc
+    for s_ in (-1, 1):
+        for i in range(5):
+            if (s_, i) in ((1, 1), (1, 3)):
+                continue
+            x0, x1 = -3 + i * (W + 6) / 5, -3 + (i + 1) * (W + 6) / 5
+            durch = 3.0 * math.sin((i + 0.5) / 5 * math.pi)            # Mitte haengt durch
+            ye = yc + s_ * (yc + 3)
+            bot = [(x0, yc, WH + hoch - durch), (x1, yc, WH + hoch - durch), (x1, ye, WH - 3 * k - durch * 0.4),
+                   (x0, ye, WH - 3 * k - durch * 0.4)]
+            if s_ < 0:
+                bot = [bot[3], bot[2], bot[1], bot[0]]
+            h.add(hexa(bot + [(p[0], p[1], p[2] + 1.6) for p in bot], "wellblech", "holz"))
+    e = [(0, 0, WH), (W, 0, WH), (W, T, WH), (0, T, WH), (0, yc, WH + hoch - 1), (W, yc, WH + hoch - 1)]
+    h.add(flaechen_koerper(e, [[0, 1, 2, 3], [0, 3, 5, 4], [1, 2, 5, 4], [0, 1, 4], [3, 2, 5]], ["dunkel"] * 5))
+    for x in (17, 27):                                                 # Sparren sichtbar in den Loechern
+        balken(h, (x, yc, WH + hoch - 2), (x, T + 1, WH - 2), 0.7, 0.6, "holz")
+    # Tor liegt schief angelehnt
+    h.add(hexa([(19, T + 1, 0), (31, T + 1, 0), (31, T + 2, 0), (19, T + 2, 0),
+                (19, T + 6, 22), (31, T + 6, 22), (31, T + 7, 22), (19, T + 7, 22)], "bretter_senk", "holz"))
+    blattbuschel(h, (-3, T - 2, 3), 5, "laub", rnd, n=30, rmin=1.3, rmax=2.2)
+    blattbuschel(h, (W + 4, 10, 3), 5, "laub_herbst", rnd, n=26, rmin=1.3, rmax=2.2)
+    _efeu(h, 0, 16, T + 0.9, 2, 22, rnd, n=30)
+    return h
+
+
+def huette_schief():
+    """Schiefe Bretterhuette: Waende neigen sich, Dach aus Wellblechresten, Stuetzbalken, Gerumpel."""
+    h = Haus("huette_schief", 24, 18, seed=176)
+    W, T = 24, 18
+    rnd = np.random.default_rng(176)
+    neig = 3.0                                                          # obere Kante nach rechts versetzt
+    h.add(hexa([(0, 0, 0), (W, 0, 0), (W, T, 0), (0, T, 0),
+                (neig, 0, 20), (W + neig, 0, 19), (W + neig, T, 18), (neig, T, 19)], "holz_grau", "bretter_senk"))
+    h.deko(4, T - 0.5, 0, 10, T + 0.8, 14, "offen")
+    h.deko(W - 0.5, 5, 6, W + 3.5, 11, 12, "vernagelt")
+    for i, (x0, x1) in enumerate(((-0.5, 9), (8, 17), (16.5, W + 1))):
+        z = 19.5 - i * 0.6
+        bot = [(x0 + neig, -0.5, z + 2), (x1 + neig, -0.5, z + 1.5), (x1 + neig, T + 0.8, z - 0.2), (x0 + neig, T + 0.8, z + 0.3)]
+        h.add(hexa(bot + [(p[0], p[1], p[2] + 0.8) for p in bot], "wellblech" if i != 1 else "fass_rost", "holz"))
+    balken(h, (W + 7, T / 2, 0), (W + 2.5, T / 2, 16), 0.8, 0.7, "holz")    # Stuetzbalken
+    h.box(13, T + 1, 0, 19, T + 5, 4, "holz_grau", oben="holz")
+    fass(h, -4, T - 3, mat="fass_rost")
+    _efeu(h, 0, 8, T + 0.8, 0, 12, rnd, n=16)
+    return h
+
+
+HAEUSER_MEHR = [haus_klein, wohnhaus, werkstatt, haus_verfallen, scheune_verfallen, huette_schief]
+
+
+# ---------------------------------------------------------------- Begehbare Haeuser
+# Ein begehbares Haus wird in vier Bildern gerendert, alle auf demselben Grundstueck:
+#   innen      Boden, Innenraum, hintere Waende (bis zur Geschosshoehe)
+#   vorne      die Waende zur Kamera hin (voll hoch, mit Fenstern und Tuer)
+#   vorne_tief dieselben Waende nur kniehoch (wenn man drinnen ist)
+#   dach       Dach, Obergeschoss, Kamin
+# Im Spiel: draussen sieht man innen+vorne+dach (= ganzes Haus); drinnen blendet das Dach aus und
+# vorne wird gegen vorne_tief getauscht.
+
+EBENEN = ["innen", "vorne", "vorne_tief", "dach"]
+
+
+def heldenhaus_begehbar():
+    """Das Heldenhaus zum Betreten: hohle Fachwerkwaende, offene Tuer, Dielenboden, eingerichtet mit
+    Kamin, Bett, Tisch mit Stuehlen und Lampe, Regal, Teppich, Waffenstaender und Vorraeten."""
+    h = Haus("heldenhaus", 46, 34, seed=8.2)
+    W, T, D, G = 46, 34, 1.6, 36            # Breite, Tiefe, Wanddicke, Geschosshoehe
+    t0, t1, th = 6, 16, 27                  # Tuer: von x, bis x, Hoehe
+
+    h.ebene("innen")
+    h.box(-1, -1, 0, W + 1, T + 1, 5, "stein", oben="stein")
+    h.box(D, D, 5, W - D, T - D, 5.6, "brett", oben="brett")                      # Dielen
+    h.box(-0.5, -0.5, 5, W + 0.5, D, G, "verputz")                                 # hintere Wand (y=0)
+    h.box(-0.5, D, 5, D, T + 0.5, G, "verputz")                                    # linke Wand (x=0)
+    for x, y in ((0, 0), (W, 0), (0, T)):
+        h.box(x - 1.5, y - 1.5, 5, x + 1.5, y + 1.5, G, "holz", oben="holz")
+    h.box(-0.8, -0.8, G - 2, W + 0.8, D + 0.4, G, "holz")
+    h.box(-0.8, -0.8, G - 2, D + 0.4, T + 0.8, G, "holz")
+    h.deko(6, D - 0.3, 14, 15, D + 0.3, 25, "glas")                               # Fenster hinten (innen)
+    h.deko(D - 0.3, 18, 14, D + 0.3, 27, 25, "glas")
+    # Kamin an der Rueckwand mit Feuer
+    h.box(29, D, 5, 38, 7, 24, "stein", oben="stein")
+    h.deko(30.5, 6.6, 5.6, 36.5, 7.4, 12, "offen")
+    for i in range(4):
+        h.box(31 + i * 1.3, 5.6, 5.6, 32 + i * 1.3, 6.6, 8 + (i % 2) * 2, "flamme", wirft_schatten=False)
+    h.box(28.5, D, 15, 38.5, 7.6, 16, "holz")                                      # Kaminsims
+    # Bett links hinten
+    h.box(D + 0.5, 4, 5.6, D + 10, 18, 9, "holz", oben="leinen")
+    h.box(D + 0.8, 4.3, 9, D + 9.7, 12, 10.2, "stoff_rot")                         # Decke
+    h.box(D + 0.8, 14.5, 9, D + 9.7, 17.5, 10.5, "leinen")                         # Kissen
+    h.box(D + 0.5, 3.5, 5.6, D + 10, 4.5, 13, "holz")
+    # Tisch mit zwei Stuehlen und Lampe in der Mitte
+    tx, ty = 22, 17
+    for x in (tx, tx + 9):
+        for y in (ty, ty + 6):
+            h.box(x, y, 5.6, x + 1, y + 1, 12, "holz")
+    h.box(tx - 0.5, ty - 0.5, 12, tx + 10.5, ty + 7.5, 13, "brett", oben="brett")
+    h.box(tx + 4, ty + 2.5, 13, tx + 6, ty + 4.5, 16, "licht")
+    h.box(tx + 2, ty + 1, 13, tx + 3.5, ty + 2, 14, "papier")
+    for cx in (tx - 4, tx + 13):
+        h.box(cx, ty + 1.5, 5.6, cx + 3.5, ty + 5.5, 9.5, "holz", oben="brett")
+        h.box(cx + (0 if cx < tx else 2.8), ty + 1.5, 9.5, cx + (0.7 if cx < tx else 3.5), ty + 5.5, 15, "holz")
+    h.box(tx - 3, ty + 9, 5.6, tx + 12, ty + 15, 5.9, "stoff_rot")                # Teppich
+    # Regal an der Rueckwand
+    h.box(16, D, 5.6, 26, 4.5, 6.5, "holz")
+    for z in (11, 17, 23):
+        h.box(16, D, z, 26, 4.5, z + 0.8, "brett", oben="brett")
+    rnd = np.random.default_rng(81)
+    for z in (6.5, 11.8, 17.8):
+        x = 16.5
+        while x < 25:
+            b = float(rnd.uniform(1.2, 2.5))
+            h.box(x, D + 0.6, z, x + b, 4, z + float(rnd.uniform(2, 4)),
+                  ["rot", "munition", "leinen", "papier", "fass"][int(rnd.integers(0, 5))])
+            x += b + 0.5
+    # Waffenstaender an der linken Wand, Vorraete in der Ecke
+    for i, y in enumerate((22, 25, 28)):
+        balken(h, (D + 0.6, y, 6), (D + 1.2, y, 20), 0.5, 0.4, "dunkel")
+        h.box(D, y - 0.7, 5.6, D + 1.8, y + 0.7, 9, "holz")
+    fass(h, W - 6, 6, r=2.6, hoehe=8)
+    holzkiste(h, W - 11, 3, b=5, t=5, hoehe=5, z=5.6)
+    sack(h, W - 8, 11)
+    # Veranda und Treppe (flach, bleiben immer sichtbar)
+    h.box(-2, T + 1, 0, W + 2, T + 12, 5, "brett", oben="brett")
+    h.box(t0 - 2, T + 12, 0, t1 + 2, T + 15, 3, "brett", oben="brett")
+    h.box(t0 - 2, T + 15, 0, t1 + 2, T + 18, 1.5, "brett", oben="brett")
+    fass(h, W + 6, T + 2)
+    holzstapel(h, W + 3, 4, laenge=14)
+
+    def vorderwaende(hoch, mit_details):
+        # Front (+y): links neben der Tuer, rechts daneben, Sturz ueber der Tuer
+        h.box(-0.5, T - D, 5, t0, T + 0.5, hoch, "verputz")
+        h.box(t1, T - D, 5, W + 0.5, T + 0.5, hoch, "verputz")
+        if hoch > th:
+            h.box(t0, T - D, th, t1, T + 0.5, hoch, "verputz")
+        h.box(W - D, -0.5, 5, W + 0.5, T - D, hoch, "verputz")                    # rechte Wand (x=W)
+        h.box(W - 1.5, T - 1.5, 5, W + 1.5, T + 1.5, hoch, "holz", oben="holz")    # Eckpfosten vorne
+        for x in (t0 - 1, t1):                                                  # Tuerzarge
+            h.box(x, T - D - 0.2, 5, x + 1, T + 0.8, min(hoch, th + 1), "holz")
+        if mit_details:
+            h.box(-0.8, T - D - 0.4, G - 2, W + 0.8, T + 0.8, G, "holz")
+            h.box(W - D - 0.4, -0.8, G - 2, W + 0.8, T + 0.8, G, "holz")
+            h.box(t0 - 1, T - D - 0.2, th, t1 + 1, T + 0.8, th + 1.2, "holz")
+            h.fenster("y", T, 28, 14, 9, 11, art="fenster_licht", rahmen="holz")
+            h.fenster("x", W, 7, 14, 9, 11, art="fenster_licht", rahmen="holz")
+            h.fenster("x", W, 21, 14, 9, 11, art="fenster_licht", rahmen="holz")
+            h.box(18.5, T + 0.5, 22, 21, T + 3, 26.5, "licht")                    # Laterne an der Tuer
+            h.box(18, T + 0.3, 26.5, 21.5, T + 3.3, 27.8, "dunkel")
+        else:                                                                   # Schnittkante oben
+            h.box(-0.5, T - D - 0.1, hoch, t0, T + 0.6, hoch + 0.6, "holz")
+            h.box(t1, T - D - 0.1, hoch, W + 0.6, T + 0.6, hoch + 0.6, "holz")
+            h.box(W - D - 0.1, -0.5, hoch, W + 0.6, T + 0.6, hoch + 0.6, "holz")
+
+    h.ebene("vorne")
+    vorderwaende(G, True)
+    h.ebene("vorne_tief")
+    vorderwaende(12, False)
+
+    h.ebene("dach")
+    h.box(-0.5, -0.5, G, W + 0.5, T + 0.5, 64, "verputz")                         # Obergeschoss
+    for x, y in ((0, 0), (W, 0), (W, T), (0, T)):
+        h.box(x - 1.5, y - 1.5, G, x + 1.5, y + 1.5, 64, "holz", oben="holz")
+    h.box(-0.8, -0.8, 61.5, W + 0.8, T + 0.8, 64, "holz")
+    h.satteldach(0, 0, W, T, 64, 24, "schindel", "verputz", ueber=4, dicke=2.5, kante="holz", first="y")
+    h.box(30, 7, G, 37, 14, 100, "ziegel")
+    h.box(29.3, 6.3, 100, 37.7, 14.7, 102, "stein")
+    h.fenster("y", T, 6, 42, 8, 10, art="fenster_licht", rahmen="holz")
+    h.fenster("y", T, 32, 42, 8, 10, art="fenster_licht", rahmen="holz")
+    h.box(18.5, T + 0.2, 37, 27.5, T + 1, 58, "stoff_rot")
+    h.deko(18.5, T + 0.6, 37.5, 27.5, T + 1.4, 58, "banner")
+    h.box(17.5, T, 57.5, 28.5, T + 2, 59, "holz")
+    h.fenster("y", T, 19.5, 72, 6, 7, art="fenster_licht", rahmen="holz")
+    h.fenster("x", W, 21, 42, 8, 10, art="fenster_licht", rahmen="holz")
+    h.raum = (0, 0, W, T)                    # Innenraum (Modell-Einheiten) fuers Spiel
+    h.tuer_x = (t0, t1)
+    return h
+
+
+def begehbar_rendern(bau, infos, ordner):
+    """Rendert alle Ebenen eines begehbaren Hauses und schreibt Raum/Tuer-Daten in infos."""
+    grund = grundflaeche(bau)
+    voll = None
+    for e in EBENEN:
+        def teil(e=e):
+            h = bau()
+            h.koerper = [k for k in h.koerper if k.ebene == e]
+            h.grund = grund
+            h.name = "%s_%s" % (h.name, e)
+            return h
+        haus, img, (ox, oy) = rendere_im_stil(teil)
+        img.save(os.path.join(ordner, haus.name + ".png"))
+        infos[haus.name] = {"kacheln": [int(round(haus.breite / KACHEL)), int(round(haus.tiefe / KACHEL))],
+                            "ursprung": [int(round(ox)), int(round(oy))], "groesse": [img.width, img.height],
+                            "datei": "begehbar/" + haus.name + ".png"}
+        voll = haus
+    roh = bau()
+    bx, by = voll.breite, voll.tiefe                       # Grundstueck in Einheiten (nach Skalierung)
+    vx, vy = voll.versatz
+
+    def fx(x):
+        return round((x * MASSSTAB + vx) / bx, 4)
+
+    def fy(y):
+        return round((y * MASSSTAB + vy) / by, 4)
+    infos[roh.name + "_begehbar"] = {"kacheln": infos[roh.name + "_innen"]["kacheln"],
+                                     "raum": [fx(roh.raum[0]), fy(roh.raum[1]), fx(roh.raum[2]), fy(roh.raum[3])],
+                                     "tuer": [fx(roh.tuer_x[0]), fx(roh.tuer_x[1])],
+                                     "ebenen": EBENEN}
+
+
+BEGEHBAR = [heldenhaus_begehbar]
+
+
 # ---------------------------------------------------------------- Vorschau
 
 def _in_raute(x, y, rand=0.0):
@@ -2967,6 +3881,8 @@ def boden_farben(art):
         return STIL.get("gras") or tuple(umfaerben(c) for c in ((74, 102, 62), (64, 90, 56), (98, 124, 72), (68, 96, 58)))
     if art == "wasser":
         return STIL.get("wasser") or tuple(umfaerben(c) for c in ((34, 66, 74), (24, 48, 58), (96, 142, 140), (40, 76, 84)))
+    if art == "asphalt":
+        return STIL.get("asphalt") or tuple(umfaerben(c) for c in ((62, 60, 62), (42, 40, 44), (98, 94, 90), (70, 68, 68)))
     return STIL.get("erde") or tuple(umfaerben(c) for c in ((112, 84, 62), (92, 68, 52), (136, 106, 80), (104, 78, 58)))
 
 
@@ -2976,7 +3892,7 @@ def boden_kachel(art="gras", variante=0):
     basis, dunkel, hell, mitte = boden_farben(art)
     img = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
     px = img.load()
-    seed = variante * 3.7 + {"gras": 0, "erde": 50, "wasser": 90}[art]
+    seed = variante * 3.7 + {"gras": 0, "erde": 50, "wasser": 90, "asphalt": 130}[art]
     for y in range(32):
         for x in range(64):
             if not _in_raute(x, y):
@@ -2987,11 +3903,21 @@ def boden_kachel(art="gras", variante=0):
                 c = mitte
             px[x, y] = c + (255,)
     rnd = np.random.default_rng(int(seed * 10) + 1)
-    for _ in range({"gras": 16, "erde": 10, "wasser": 7}[art]):
+    if art == "asphalt":                       # Risse: kurze dunkle Zickzacklinien im Inneren
+        for _ in range(2 + variante):
+            x, y = int(rnd.integers(14, 50)), int(rnd.integers(9, 23))
+            for _s in range(int(rnd.integers(5, 10))):
+                if _in_raute(x, y, 3):
+                    px[x, y] = dunkel + (255,)
+                x += int(rnd.choice([-1, 1, 1, 2]))
+                y += int(rnd.choice([-1, 0, 0, 1]))
+    for _ in range({"gras": 16, "erde": 10, "wasser": 7, "asphalt": 12}[art]):
         x, y = int(rnd.integers(4, 60)), int(rnd.integers(4, 29))
         if not _in_raute(x, y, 3):
             continue
-        if art == "wasser":    # Wellen: kurze helle Striche, darunter ein dunkler
+        if art == "asphalt":   # helle Splittkoerner
+            px[x, y] = hell + (255,)
+        elif art == "wasser":    # Wellen: kurze helle Striche, darunter ein dunkler
             for dx in range(3):
                 if _in_raute(x + dx, y, 3):
                     px[x + dx, y] = hell + (255,)
@@ -3006,16 +3932,127 @@ def boden_kachel(art="gras", variante=0):
             px[x, y] = hell + (255,)
             if _in_raute(x + 1, y + 1, 2):
                 px[x + 1, y] = dunkel + (255,)
+    if variante >= 2 or (art == "gras" and variante >= 4):
+        _boden_detail(px, art, variante, basis, dunkel, hell, mitte, rnd)
     return img
 
 
-BODEN = [("gras", 0), ("gras", 1), ("gras", 2), ("gras", 3), ("erde", 0), ("erde", 1), ("wasser", 0), ("wasser", 1)]
+def _misch(a, b, t):
+    return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(3))
+
+
+def _boden_detail(px, art, v, basis, dunkel, hell, mitte, rnd):
+    """Seltene Detailkacheln (zweite Atlas-Zeile). Alles bleibt mindestens 3 px vom Rand weg,
+    damit die Kanten wie bei den normalen Kacheln aussehen und keine Naehte entstehen."""
+    def setze(x, y, c, rand=3):
+        if 0 <= x < 64 and 0 <= y < 32 and _in_raute(x, y, rand):
+            px[x, y] = c + (255,)
+
+    def ellipse(cx, cy, rx, ry, farbe_fn, rand=3):
+        for y in range(int(cy - ry) - 1, int(cy + ry) + 2):
+            for x in range(int(cx - rx) - 1, int(cx + rx) + 2):
+                d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2
+                if d <= 1.0:
+                    c = farbe_fn(x, y, d)
+                    if c:
+                        setze(x, y, c, rand)
+
+    if art == "gras" and v == 4:                     # Klee mit ein paar Bluetchen
+        klee = _misch(hell, (150, 170, 90), 0.4)
+        for _ in range(7):
+            x, y = int(rnd.integers(10, 54)), int(rnd.integers(7, 25))
+            for dx, dy in ((0, 0), (1, 0), (0, -1), (-1, 0)):
+                setze(x + dx, y + dy, klee if (dx, dy) != (0, 0) else hell)
+            setze(x, y + 1, dunkel)
+        for _ in range(4):
+            setze(int(rnd.integers(12, 52)), int(rnd.integers(8, 24)),
+                  (236, 232, 214) if rnd.random() < 0.6 else (230, 196, 80))
+    elif art == "gras" and v == 5:                   # Moos und Steinchen
+        moos = _misch(basis, (96, 120, 58), 0.6)
+        ellipse(32, 16, 13, 6, lambda x, y, d: moos if rnd.random() < 0.7 - d * 0.4 else None)
+        for _ in range(5):
+            x, y = int(rnd.integers(14, 50)), int(rnd.integers(9, 23))
+            setze(x, y, (150, 146, 134))
+            setze(x + 1, y, (120, 116, 108))
+            setze(x, y + 1, _misch(dunkel, (40, 40, 40), 0.3))
+    elif art == "gras" and v == 6:                   # trockene Stelle (gelbliches Gras)
+        trocken = _misch(basis, (150, 136, 80), 0.45)
+        trocken_h = _misch(hell, (186, 168, 96), 0.45)
+        ellipse(31 + rnd.integers(-4, 5), 16, 17, 7.5,
+                lambda x, y, d: None if d > 0.45 + 0.5 * rnd.random() else
+                (trocken_h if rnd.random() < 0.18 else trocken))
+    elif art == "gras" and v == 7:                   # Maulwurfshuegel
+        erde_b, erde_d, erde_h, _ = boden_farben("erde")
+        ellipse(32, 17, 6, 3.5, lambda x, y, d: erde_h if (y < 16 and d < 0.6) else (erde_d if y > 17 else erde_b))
+        for dx, dy in ((-7, 1), (7, 0), (-3, 4), (5, 4)):
+            setze(32 + dx, 17 + dy, erde_d)
+    elif art == "erde" and v == 2:                   # groessere Steine
+        for _ in range(4):
+            x, y = int(rnd.integers(14, 50)), int(rnd.integers(9, 23))
+            ellipse(x, y, 2.2, 1.4, lambda xx, yy, d: (172, 164, 150) if yy < y else (128, 120, 110))
+            setze(x + 2, y + 2, dunkel)
+            setze(x + 1, y + 2, dunkel)
+    elif art == "erde" and v == 3:                   # Pfuetze
+        ellipse(32, 16, 12, 5.5, lambda x, y, d: _misch(dunkel, (40, 34, 30), 0.4) if d > 0.75 else
+                ((120, 140, 150) if (y == 14 and 28 < x < 36) else (56, 66, 74)))
+    elif art == "erde" and v == 4:                   # Laub
+        for _ in range(28):
+            setze(int(rnd.integers(8, 56)), int(rnd.integers(6, 26)),
+                  [(176, 98, 40), (150, 70, 36), (196, 146, 60), (120, 80, 40)][int(rnd.integers(0, 4))])
+    elif art == "erde" and v == 5:                   # Zweige und Wurzelstueck
+        holz = [(92, 62, 40), (124, 88, 56)]
+        for _ in range(3):
+            x, y = int(rnd.integers(16, 46)), int(rnd.integers(10, 22))
+            dx = int(rnd.choice([-1, 1]))
+            for i in range(int(rnd.integers(5, 9))):
+                setze(x + i * dx, y - (i // 2), holz[1] if i % 3 else holz[0])
+                setze(x + i * dx, y - (i // 2) + 1, dunkel)
+                if i == 3:
+                    setze(x + i * dx, y - 2, holz[0])
+    elif art == "asphalt" and v == 2:                # Oelfleck
+        ellipse(30, 16, 9, 4.5, lambda x, y, d: (34, 32, 38) if d < 0.55 else ((44, 40, 52) if (x + y) % 3 else (58, 50, 70)))
+    elif art == "asphalt" and v == 3:                # Flicken (neuer, dunklerer Belag)
+        for y in range(32):
+            for x in range(64):
+                if abs(x - 31.5) / 32 + abs(y - 15.5) / 16 < 0.5:
+                    setze(x, y, _misch(basis, (36, 34, 38), 0.55) if rnd.random() > 0.08 else hell)
+    elif art == "asphalt" and v == 4:                # Gullydeckel
+        ellipse(32, 16, 7, 3.5, lambda x, y, d: (40, 38, 40) if d > 0.7 else
+                ((112, 108, 104) if (x % 2 == 0 and y % 2 == 0) else (84, 80, 78)))
+    elif art == "asphalt" and v == 5:                # Riss mit Gras darin
+        x, y = 14, 20
+        gras = boden_farben("gras")
+        for _ in range(34):
+            setze(x, y, dunkel)
+            if rnd.random() < 0.35:
+                setze(x, y - 1, gras[2])
+                setze(x + 1, y - 1, gras[0])
+            x += 1
+            y += int(rnd.choice([-1, 0, 0, 1])) if 8 < y < 24 else (1 if y <= 8 else -1)
+    elif art == "wasser" and v == 2:                 # Kreise im Wasser
+        for r in (3, 6.5):
+            for i in range(28):
+                if i % 4 == 3:
+                    continue                         # Kreise mit Luecken, wirken wie Wellen
+                w = i / 28 * 6.283
+                setze(int(round(32 + r * 1.9 * np.cos(w))), int(round(16 + r * np.sin(w))), mitte if r > 4 else hell)
+
+
+BODEN = [("gras", 0), ("gras", 1), ("gras", 2), ("gras", 3), ("erde", 0), ("erde", 1), ("wasser", 0), ("wasser", 1),
+         ("asphalt", 0), ("asphalt", 1)]
+
+
+## Zweite Atlas-Zeile: seltene Detailkacheln (Reihenfolge = Spalte; build_iso_test.gd kennt sie)
+BODEN_DETAIL = [("gras", 4), ("gras", 5), ("gras", 6), ("gras", 7), ("erde", 2), ("erde", 3), ("erde", 4),
+                ("erde", 5), ("asphalt", 2), ("asphalt", 3), ("asphalt", 4), ("asphalt", 5), ("wasser", 2)]
 
 
 def boden_bild():
-    bild = Image.new("RGBA", (64 * len(BODEN), 32), (0, 0, 0, 0))
+    bild = Image.new("RGBA", (64 * max(len(BODEN), len(BODEN_DETAIL)), 64), (0, 0, 0, 0))
     for i, (art, v) in enumerate(BODEN):
         bild.alpha_composite(boden_kachel(art, v), (i * 64, 0))
+    for i, (art, v) in enumerate(BODEN_DETAIL):
+        bild.alpha_composite(boden_kachel(art, v), (i * 64, 32))
     return bild
 
 
@@ -3042,7 +4079,11 @@ def uebergang_kachel(n, o, su, w, variante=0, art="erde"):
     # Kante: dunkler Erdrand unter der Grasnarbe, darueber helle Grasspitzen
     erdrand = ist_erde & (wert < 0.57)
     grasrand = ~ist_erde & (wert > 0.45)
-    if art == "wasser":
+    if art == "asphalt":
+        # Asphaltkante: bröckeliger, heller Splitt am Rand, daneben etwas dunkleres Gras
+        out[erdrand, :3] = (104, 96, 86)
+        out[grasrand, :3] = gf[1]
+    elif art == "wasser":
         # Ufer: flaches, helleres Wasser am Rand, darueber ein Streifen dunkler, nasser Schlamm
         out[erdrand, :3] = tuple((a + b) // 2 for a, b in zip(ef[2], ef[0]))
         out[grasrand, :3] = (62, 50, 34)
@@ -3240,9 +4281,49 @@ def verschiebe(haus, t):
                   for d in haus.dekor]
 
 
-def rendere_im_stil(bau):
-    """Baut und rendert ein Haus im aktuellen Stil. Stil 'grob' rendert halb so gross und verdoppelt die Pixel."""
+def drehe(haus):
+    """Dreht das Modell um 90 Grad um die senkrechte Achse: (x, y) -> (y, -x). Die alte Vorderseite (+y,
+    schaut im Bild nach links unten / Suedwest) zeigt danach nach +x (rechts unten / Suedost). Das Licht
+    bleibt, wo es ist - anders als beim Spiegeln des fertigen Bilds stimmen Schattierung und Schatten."""
+    def r(v):
+        v = np.asarray(v, float)
+        return np.stack([v[..., 1], -v[..., 0], v[..., 2]], axis=-1)
+    for k in haus.koerper:
+        if isinstance(k, Kugel):
+            k.c = r(k.c)
+            k._ecken()
+            continue
+        k.ebenen = [(r(n), d, m) for (n, d, m) in k.ebenen]
+        k.ecken = r(k.ecken)
+    neu = []
+    for (a0, b0, c0, a1, b1, c1, m) in haus.dekor:
+        neu.append((b0, -a1, c0, b1, -a0, c1, m))
+    haus.dekor = neu
+    if getattr(haus, "grund", None) is not None:
+        x0, y0, x1, y1 = haus.grund
+        haus.grund = (y0, -x1, y1, -x0)
+    haus.breite, haus.tiefe = haus.tiefe, haus.breite
+    haus.name += "_se"
+
+
+## Was es zusaetzlich nach Suedost gedreht gibt (python3 tools/make_iso_houses.py --gedreht)
+DREHEN = {
+    "holzhuette", "backsteinhaus", "scheune", "vorstadthaus", "ruine", "bauernhaus", "scheune_holz",
+    "kapelle", "jagdhuette", "haus_klein", "wohnhaus", "werkstatt", "haus_verfallen", "scheune_verfallen",
+    "huette_schief",
+    "autowrack", "limousine", "lieferwagen", "polizeiauto", "militaerlaster",
+    "werkbank", "heuballen", "karren", "zelt_sanitaet", "plumpsklo", "kistenstapel", "generator", "graeber",
+    "ruderboot", "huehnerstall", "bienenstoecke", "holzhaufen", "sandsaecke", "wegweiser", "schrotthaufen",
+    "kaputte_kiste", "muellcontainer", "telefonzelle", "reifenstapel",
+}
+
+
+def rendere_im_stil(bau, drehen=False):
+    """Baut und rendert ein Haus im aktuellen Stil. Stil 'grob' rendert halb so gross und verdoppelt die Pixel.
+    drehen = True: Modell vorher nach Suedost drehen (Name bekommt '_se')."""
     haus = bau()
+    if drehen:
+        drehe(haus)
     f = 0.5 if STIL.get("grob") else 1.0
     f *= getattr(haus, "skala", 1.0)                                # z.B. Pickups groesser
     skaliere(haus, MASSSTAB * f)
@@ -3257,6 +4338,7 @@ def rendere_im_stil(bau):
     n = np.maximum(np.ceil((hi - lo) / kach - 1e-6).astype(int), 1)
     t = np.round(-lo + (n * kach - (hi - lo)) / 2)
     verschiebe(haus, (t[0], t[1], 0.0))
+    haus.versatz = (t[0], t[1])                                     # merken: Modell -> Grundstueck
     haus.breite, haus.tiefe = n[0] * kach, n[1] * kach
     img, (ox, oy) = rendere(haus)
     if f != 1.0:
@@ -3301,16 +4383,65 @@ def vergleich():
     print("gespeichert:", pfad)
 
 
+def gedreht_rendern():
+    """Nur die nach Suedost gedrehten Varianten (DREHEN) rendern und in haeuser.json nachtragen."""
+    import sys
+    stil = sys.argv[sys.argv.index("--stil") + 1] if "--stil" in sys.argv else "rustikal"
+    setze_stil(stil)
+    pfad = os.path.join(OUT, "haeuser.json")
+    with open(pfad) as f:
+        infos = json.load(f)
+    nur = [a for a in sys.argv[1:] if not a.startswith("--") and a != stil]
+    bilder = []
+    for bau in HAEUSER + HAEUSER_RUSTIKAL + HAEUSER_MEHR:
+        name = bau().name
+        if name not in DREHEN or (nur and name not in nur):
+            continue
+        haus, img, (ox, oy) = rendere_im_stil(bau, drehen=True)
+        img.save(os.path.join(OUT, haus.name + ".png"))
+        sx, sy = projiziere(np.array([haus.breite, haus.tiefe, 0.0]))
+        infos[haus.name] = {
+            "kacheln": [int(round(haus.breite / KACHEL)), int(round(haus.tiefe / KACHEL))],
+            "anker": [int(round(sx + ox)), int(round(sy + oy))],
+            "ursprung": [int(round(ox)), int(round(oy))],
+            "groesse": [img.width, img.height],
+        }
+        bilder.append((haus.name, img))
+        print(f"{haus.name}: {img.width}x{img.height}")
+    for bau, fest in DEKO + DEKO2 + DEKO3 + TANKSTELLE_DEKO:
+        name = bau().name
+        if name not in DREHEN or (nur and name not in nur):
+            continue
+        haus, img, (ox, oy) = rendere_im_stil(bau, drehen=True)
+        img.save(os.path.join(OUT, "deko", haus.name + ".png"))
+        infos[haus.name] = {
+            "kacheln": [int(round(haus.breite / KACHEL)), int(round(haus.tiefe / KACHEL))],
+            "ursprung": [int(round(ox)), int(round(oy))],
+            "groesse": [img.width, img.height],
+            "datei": "deko/" + haus.name + ".png",
+            "deko": True,
+            "fest": fest,
+        }
+        bilder.append((haus.name, img))
+        print(f"{haus.name}: {img.width}x{img.height}")
+    with open(pfad, "w") as f:
+        json.dump(infos, f, indent=2)
+    print(f"{len(bilder)} gedrehte Varianten")
+
+
 def main():
     import sys
     os.makedirs(OUT, exist_ok=True)
     if "--vergleich" in sys.argv:
         vergleich()
         return
+    if "--gedreht" in sys.argv:
+        gedreht_rendern()
+        return
     stil = sys.argv[sys.argv.index("--stil") + 1] if "--stil" in sys.argv else "rustikal"
     setze_stil(stil)
     infos, bilder = {}, []
-    for bau in HAEUSER + BASIS + HAEUSER_RUSTIKAL:
+    for bau in HAEUSER + BASIS + HAEUSER_RUSTIKAL + TANKSTELLE_HAEUSER + HAEUSER_MEHR:
         haus, img, (ox, oy) = rendere_im_stil(bau)
         img.save(os.path.join(OUT, haus.name + ".png"))
         # Anker = vordere Bodenecke der Grundflaeche (x=breite, y=tiefe, z=0)
@@ -3325,7 +4456,7 @@ def main():
         print(f"{haus.name}: {img.width}x{img.height}")
     os.makedirs(os.path.join(OUT, "deko"), exist_ok=True)
     deko_bilder = []
-    for bau, fest in DEKO + DEKO2 + DEKO3:
+    for bau, fest in DEKO + DEKO2 + DEKO3 + TANKSTELLE_DEKO + VEGETATION:
         haus, img, (ox, oy) = rendere_im_stil(bau)
         img.save(os.path.join(OUT, "deko", haus.name + ".png"))
         infos[haus.name] = {
@@ -3337,10 +4468,10 @@ def main():
             "fest": fest,
         }
         deko_bilder.append((haus.name, img))
-    print(f"{len(DEKO) + len(DEKO2) + len(DEKO3)} Deko-Teile")
+    print(f"{len(DEKO) + len(DEKO2) + len(DEKO3) + len(TANKSTELLE_DEKO) + len(VEGETATION)} Deko-Teile")
     os.makedirs(os.path.join(OUT, "spiel"), exist_ok=True)
     spiel_bilder = []
-    for bau, fest in SPIEL_TEILE:
+    for bau, fest in SPIEL_TEILE + INTERAKTIV:
         haus, img, (ox, oy) = rendere_im_stil(bau)
         img.save(os.path.join(OUT, "spiel", haus.name + ".png"))
         infos[haus.name] = {
@@ -3353,16 +4484,22 @@ def main():
         }
         spiel_bilder.append((haus.name, img))
     schatten_oval().save(os.path.join(OUT, "spiel", "schatten_pickup.png"))
-    print(f"{len(SPIEL_TEILE)} Spielobjekte")
+    os.makedirs(os.path.join(OUT, "begehbar"), exist_ok=True)
+    for bau in BEGEHBAR:
+        begehbar_rendern(bau, infos, os.path.join(OUT, "begehbar"))
+    print(f"{len(BEGEHBAR)} begehbare Haeuser")
+    print(f"{len(SPIEL_TEILE) + len(INTERAKTIV)} Spielobjekte")
     with open(os.path.join(OUT, "haeuser.json"), "w") as f:
         json.dump(infos, f, indent=2)
     deko_vorschau(deko_bilder[:len(DEKO)], infos).save(os.path.join(OUT, "vorschau_deko.png"))
     deko_vorschau(deko_bilder[len(DEKO):len(DEKO) + len(DEKO2)], infos).save(os.path.join(OUT, "vorschau_deko2.png"))
-    deko_vorschau(deko_bilder[len(DEKO) + len(DEKO2):], infos).save(os.path.join(OUT, "vorschau_deko3.png"))
+    n3 = len(DEKO) + len(DEKO2) + len(DEKO3)
+    deko_vorschau(deko_bilder[len(DEKO) + len(DEKO2):n3], infos).save(os.path.join(OUT, "vorschau_deko3.png"))
     deko_vorschau(spiel_bilder, infos).save(os.path.join(OUT, "vorschau_spiel.png"))
     boden_bild().save(os.path.join(OUT, "boden.png"))
     uebergang_bild().save(os.path.join(OUT, "boden_uebergang.png"))
     uebergang_bild("wasser").save(os.path.join(OUT, "boden_ufer.png"))
+    uebergang_bild("asphalt").save(os.path.join(OUT, "boden_asphaltrand.png"))
     vorschau(bilder[:len(HAEUSER)], infos).save(os.path.join(OUT, "vorschau.png"))
     basis_vorschau(dict(bilder), infos).save(os.path.join(OUT, "vorschau_basis.png"))
 

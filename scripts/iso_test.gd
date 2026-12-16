@@ -24,6 +24,16 @@ const PICKUP_NAMEN := {"munition": "Max. Munition", "sofort_kill": "Sofort-Kill"
 @onready var zombie: CharacterBody2D = $Welt/Zombie
 @onready var kamera: Camera2D = $Welt/Spieler/Kamera
 
+## Zoomstufen fuers Mausrad. Ganze Zahlen zeigen jeden Kunstpixel gleich gross; 1,5 ist ein
+## Kompromiss (manche Pixel minimal breiter), dafuer sieht man deutlich mehr von der Karte.
+const ZOOM_STUFEN: Array[float] = [1.0, 1.5, 2.0, 3.0]
+var _zoom_index := 2
+var _zoom_tween: Tween
+var info_label: Label
+var tageszeit: Tageszeit
+var wetter: Wetter
+var uhr: Label
+
 var show_grid := false
 var t := 0.0
 var hinweis: Label
@@ -36,6 +46,15 @@ var reiss_t := 0.0
 
 func _ready() -> void:
 	var ui := CanvasLayer.new()
+	ui.layer = 3                       # ueber Tag und Nacht (Ebene 1) und Leuchten (Ebene 2)
+	tageszeit = Tageszeit.new()
+	tageszeit.welt = $Welt
+	tageszeit.spieler = spieler
+	add_child(tageszeit)
+	wetter = Wetter.new()
+	wetter.tageszeit = tageszeit
+	wetter.boden = $Boden
+	add_child(wetter)
 	add_child(ui)
 	var info := Label.new()
 	info.position = Vector2(16, 12)
@@ -43,9 +62,24 @@ func _ready() -> void:
 	info.add_theme_color_override("font_color", G.UI_TEXT)
 	info.add_theme_constant_override("outline_size", 6)
 	info.add_theme_color_override("font_outline_color", Color("#18141c"))
-	info.text = "Iso-Testgelände – Kacheln 64 × 32 px  ·  Zoom ×%s\nG  Kachelraster   ·   E  ausbauen / Tür öffnen / Barrikade reparieren (halten)   ·   Esc  zurück ins Dorf" % \
-		str(kamera.zoom.x).replace(".", ",")
+	info_label = info
+	_zoom_index = ZOOM_STUFEN.find(kamera.zoom.x)
+	if _zoom_index < 0:
+		_zoom_index = ZOOM_STUFEN.size() - 2
+	_info_text()
 	ui.add_child(info)
+	uhr = Label.new()
+	uhr.add_theme_font_size_override("font_size", 26)
+	uhr.add_theme_color_override("font_color", G.UI_TEXT)
+	uhr.add_theme_constant_override("outline_size", 8)
+	uhr.add_theme_color_override("font_outline_color", Color("#18141c"))
+	uhr.anchor_left = 1.0
+	uhr.anchor_right = 1.0
+	uhr.offset_left = -420
+	uhr.offset_right = -16
+	uhr.offset_top = 10
+	uhr.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	ui.add_child(uhr)
 	hinweis = Label.new()
 	hinweis.add_theme_font_size_override("font_size", 22)
 	hinweis.add_theme_color_override("font_color", G.UI_TEXT)
@@ -149,6 +183,17 @@ func ausbauen(n: Node2D) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if Fade.busy:
 		return
+	# Zoom: Mausrad oder + / -
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_zoomen(1)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_zoomen(-1)
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode in [KEY_PLUS, KEY_KP_ADD, KEY_EQUAL]:
+			_zoomen(1)
+		elif event.keycode in [KEY_MINUS, KEY_KP_SUBTRACT]:
+			_zoomen(-1)
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_G:
 		show_grid = not show_grid
 		queue_redraw()
@@ -166,6 +211,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	t += delta
+	uhr.text = tageszeit.uhr_text() + ("  ·  " + wetter.name_text() if wetter.name_text() != "" else "")
 	var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down") if not Fade.busy else Vector2.ZERO
 	# Auf dem 2:1-Raster wirkt senkrechtes Laufen gleich schnell, wenn y halbiert wird
 	var speed := WALK_SPEED * (SPRINT if Input.is_action_pressed("sprint") else 1.0)
@@ -175,6 +221,7 @@ func _physics_process(delta: float) -> void:
 	zombie.velocity = zu.normalized() * ZOMBIE_SPEED if zu.length() > 20.0 else Vector2.ZERO
 	zombie.move_and_slide()
 	_spielobjekte(delta)
+	_begehbare(delta)
 	var n := ausbau_in_reichweite()
 	var tuer := tuer_in_reichweite()
 	var barr := barrikade_in_reichweite()
@@ -219,6 +266,26 @@ func _spielobjekte(delta: float) -> void:
 		meldung.visible = meldung_t > 0.0
 
 
+## Begehbare Häuser: steht der Spieler im Innenraum, blendet das Dach aus und die Vorderwände werden
+## gegen die kniehohe Version getauscht (weich überblendet). Draussen umgekehrt.
+func _begehbare(delta: float) -> void:
+	for h: Node2D in get_tree().get_nodes_in_group("iso_begehbar"):
+		var drin := ist_drinnen(h)
+		h.set_meta("drinnen", drin)
+		var ziel := 0.0 if drin else 1.0
+		var tempo := delta * 5.0
+		var dach: Node2D = h.get_node("Dach")
+		var vorne: Node2D = h.get_node("Vorne")
+		var tief: Node2D = h.get_node("VorneTief")
+		dach.modulate.a = move_toward(dach.modulate.a, ziel, tempo)
+		vorne.modulate.a = move_toward(vorne.modulate.a, ziel, tempo)
+		tief.modulate.a = move_toward(tief.modulate.a, 1.0 - ziel, tempo)
+
+
+func ist_drinnen(h: Node2D) -> bool:
+	return Geometry2D.is_point_in_polygon(spieler.position, h.get_meta("raum"))
+
+
 func einsammeln(p: Node2D) -> void:
 	var art: String = p.get_meta("art", "")
 	melde("%s eingesammelt" % PICKUP_NAMEN.get(art, art))
@@ -239,3 +306,21 @@ func _draw() -> void:
 		var m := boden.map_to_local(cell)
 		draw_polyline(PackedVector2Array([m + Vector2(0, -16), m + Vector2(32, 0), m + Vector2(0, 16),
 			m + Vector2(-32, 0), m + Vector2(0, -16)]), c, 1.0)
+
+
+func _zoomen(richtung: int) -> void:
+	var neu := clampi(_zoom_index + richtung, 0, ZOOM_STUFEN.size() - 1)
+	if neu == _zoom_index:
+		return
+	_zoom_index = neu
+	var ziel := Vector2.ONE * ZOOM_STUFEN[neu]
+	if _zoom_tween:
+		_zoom_tween.kill()
+	_zoom_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_zoom_tween.tween_property(kamera, "zoom", ziel, 0.18)
+	_info_text()
+
+
+func _info_text() -> void:
+	info_label.text = "Iso-Testgelände – Kacheln 64 × 32 px  ·  Zoom ×%s (Mausrad oder + / −)\nG  Kachelraster   ·   E  ausbauen / Tür öffnen / Barrikade reparieren (halten)   ·   T  Zeit vorspulen (halten)   ·   N  nächste Tageszeit   ·   R  Wetter   ·   Esc  zurück ins Dorf" % \
+		str(ZOOM_STUFEN[_zoom_index]).replace(".", ",")

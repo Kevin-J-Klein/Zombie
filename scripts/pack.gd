@@ -513,32 +513,50 @@ const UI_FILES := {
 const UI_INK := Color8(42, 31, 45)
 
 
+## Eigenes rustikales Oberflaechen-Set (tools/make_ui_kit.py). Liegt ein Bild dort, ersetzt es
+## die Pack-Vorlage mit gleichem Namen (gleiche Raender, gleiche Leisten-Masse).
+const RUSTIKAL_DIR := "res://art/ui/rustikal/"
+
+
+static func hat_rustikal(name: String) -> bool:
+	return ResourceLoader.exists(RUSTIKAL_DIR + name + ".png")
+
+
+## Rustikale Fassung, falls vorhanden, sonst die Datei aus dem Pack
+static func _ui_quelle(name: String, pack_rel: String) -> Image:
+	return image(RUSTIKAL_DIR + name + ".png") if hat_rustikal(name) else image(pack_rel)
+
+
 static func _ui(name: String) -> Image:
 	if UI_FILES.has(name):
-		return _upscale(image(UI_FILES[name]))
+		return _upscale(_ui_quelle(name, UI_FILES[name]))
+	if hat_rustikal(name) and not name.ends_with("_bar"):
+		return _upscale(image(RUSTIKAL_DIR + name + ".png"))     # schild*, taste_e, titel ...
 	match name:
 		# Leisten: Rahmen oben drueber, darunter dunkle Rinne, dazwischen die Fuellung
 		"hp_over":
-			return _upscale(image("UI/HP/HP-Bar.png"))
+			return _upscale(_ui_quelle("hp_bar", "UI/HP/HP-Bar.png"))
 		"hp_under":
-			return _upscale(_bar_under(image("UI/HP/HP-Bar.png")))
+			return _upscale(_bar_under(_ui_quelle("hp_bar", "UI/HP/HP-Bar.png")))
 		# Panzerung: gleiche Leiste mit blauem Herz und blauer Fuellung
 		"armor_over":
 			return _upscale(_armor_bar())
 		"armor_under":
 			return _upscale(_bar_under(_armor_bar()))
 		"armor_fill":
-			return _upscale(_recolor(image("UI/HP/HP.png"), 0.97, 0.58, 1.0, 1.1, 0.08))
+			return _upscale(_recolor(_ui_quelle("hp_fill", "UI/HP/HP.png"), 0.97, 0.58, 1.0, 1.1, 0.08))
 		# Ausdauer: Hunger-Leiste, Fuellung gruen
 		"stamina_over":
-			return _upscale(image("UI/Hunger/Hunger-Bar.png"))
+			return _upscale(_ui_quelle("stamina_bar", "UI/Hunger/Hunger-Bar.png"))
 		"stamina_under":
-			return _upscale(_bar_under(image("UI/Hunger/Hunger-Bar.png")))
+			return _upscale(_bar_under(_ui_quelle("stamina_bar", "UI/Hunger/Hunger-Bar.png")))
 		"stamina_fill":
+			if hat_rustikal("stamina_fill"):
+				return _upscale(image(RUSTIKAL_DIR + "stamina_fill.png"))
 			return _upscale(_recolor(image("UI/Hunger/Hunger.png"), 0.03, 0.33, 1.6, 1.25, 0.12, 0.1))
 		"button_hover":
 			# Knopf im Hover-Zustand: etwas heller
-			var b := image(UI_FILES["button"])
+			var b := _ui_quelle("button", UI_FILES["button"])
 			for y in b.get_height():
 				for x in b.get_width():
 					var c := b.get_pixel(x, y)
@@ -549,7 +567,7 @@ static func _ui(name: String) -> Image:
 
 
 static func _armor_bar() -> Image:
-	return _recolor(image("UI/HP/HP-Bar.png"), 0.97, 0.58, 1.0, 1.1, 0.08, 0.15)
+	return _recolor(_ui_quelle("hp_bar", "UI/HP/HP-Bar.png"), 0.97, 0.58, 1.0, 1.1, 0.08, 0.15)
 
 
 ## Rahmen einer Leiste mit dunkel gefuellter Rinne (alles Transparente, das vom Bildrand

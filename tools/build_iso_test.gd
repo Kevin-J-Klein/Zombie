@@ -40,8 +40,18 @@ const BASIS_DEKO := [
 
 
 var fertig := false
+var _richtung_zaehler := 0                # wie oft _richtung schon gewaehlt hat
 var wasser := {}                         # Rasterecken mit Wasser
 var unter_bruecke := {}                  # Kacheln unter der Brücke (dort kein Wasser-Hindernis)
+var asphalt := {}                        # Rasterecken mit Asphalt (Tankstelle)
+## Zweite Zeile von boden.png (siehe BODEN_DETAIL in make_iso_houses.py): Terrain je Spalte
+## 0-3 Gras: Klee, Moos, trockene Stelle, Maulwurfshuegel · 4-7 Erde: Steine, Pfuetze, Laub, Zweige
+## 8-11 Asphalt: Oelfleck, Flicken, Gully, Gras im Riss · 12 Wasser: Wellenkreise
+const DETAIL_ART := [0, 0, 0, 0, 1, 1, 1, 1, 3, 3, 3, 3, 2]
+const DETAIL_ANTEIL := {0: 0.16, 1: 0.2, 2: 0.08, 3: 0.2}      # so oft kommt statt einer normalen Kachel ein Detail
+const DETAIL_SELTEN := [3, 5, 10]                              # Maulwurf, Pfuetze, Gully: noch seltener
+const DETAIL_OHNE_SPIEGEL := [3, 4, 10]                        # Licht kommt von links: diese nicht spiegeln
+const TANKE := Vector2i(6, 41)           # obere Ecke des Tankstellen-Platzes
 
 
 ## x-Lage des Bachs in Zeile y (schlängelt sich von Nord nach Süd)
@@ -87,14 +97,18 @@ func tileset() -> TileSet:
 	ts.add_terrain(0)
 	ts.set_terrain_name(0, 2, "Wasser")
 	ts.set_terrain_color(0, 2, Color("#22464e"))
+	ts.add_terrain(0)
+	ts.set_terrain_name(0, 3, "Asphalt")
+	ts.set_terrain_color(0, 3, Color("#3c3a3e"))
 
 	var boden := TileSetAtlasSource.new()
 	boden.texture = load(OUT + "boden.png")
 	boden.texture_region_size = Vector2i(64, 32)
-	for i in 8:
-		boden.create_tile(Vector2i(i, 0))
-		var art := 2 if i >= 6 else (1 if i >= 4 else 0)
-		_terrain(boden.get_tile_data(Vector2i(i, 0), 0), [art, art, art, art])
+	for i in 10:
+		var art := 3 if i >= 8 else (2 if i >= 6 else (1 if i >= 4 else 0))
+		_boden_kachel(boden, Vector2i(i, 0), art, true)
+	for i in DETAIL_ART.size():                      # zweite Zeile: seltene Detailkacheln
+		_boden_kachel(boden, Vector2i(i, 1), DETAIL_ART[i], i not in DETAIL_OHNE_SPIEGEL)
 	ts.add_source(boden, 0)
 
 	var ueb := TileSetAtlasSource.new()
@@ -114,10 +128,48 @@ func tileset() -> TileSet:
 		ufer.create_tile(k)
 		_terrain(ufer.get_tile_data(k, 0), [(i & 1) * 2, ((i >> 1) & 1) * 2, ((i >> 2) & 1) * 2, ((i >> 3) & 1) * 2])
 	ts.add_source(ufer, 2)
+
+	var asph := TileSetAtlasSource.new()
+	asph.texture = load(OUT + "boden_asphaltrand.png")
+	asph.texture_region_size = Vector2i(64, 32)
+	for i in range(1, 15):
+		var k := Vector2i(i % 4, i / 4)
+		asph.create_tile(k)
+		_terrain(asph.get_tile_data(k, 0), [(i & 1) * 3, ((i >> 1) & 1) * 3, ((i >> 2) & 1) * 3, ((i >> 3) & 1) * 3])
+	ts.add_source(asph, 3)
 	return ts
 
 
 ## Ecken in der Reihenfolge oben, rechts, unten, links (1 = Erde)
+## Bodenkachel anlegen; gespiegelt = zusaetzlich eine waagrecht gespiegelte Variante (Alternative 1),
+## das verdoppelt die Abwechslung ohne neue Grafik.
+func _boden_kachel(quelle: TileSetAtlasSource, k: Vector2i, art: int, gespiegelt: bool) -> void:
+	quelle.create_tile(k)
+	_terrain(quelle.get_tile_data(k, 0), [art, art, art, art])
+	if gespiegelt:
+		var alt := quelle.create_alternative_tile(k)
+		var td := quelle.get_tile_data(k, alt)
+		td.flip_h = true
+		_terrain(td, [art, art, art, art])
+
+
+## Eine Bodenkachel fuer eine Flaeche waehlen: meist eine der normalen Varianten, selten ein Detail.
+## Gibt [Atlas-Koordinate, Alternative] zurueck.
+func _boden_variante(art: int, rnd: RandomNumberGenerator) -> Array:
+	var normal: Array = {0: [0, 1, 2, 3], 1: [4, 5], 2: [6, 7], 3: [8, 9]}[art]
+	var k := Vector2i(normal[rnd.randi() % normal.size()], 0)
+	var details: Array = []
+	for i in DETAIL_ART.size():
+		if DETAIL_ART[i] == art:
+			details.append(i)
+	if not details.is_empty() and rnd.randf() < DETAIL_ANTEIL[art]:
+		var i: int = details[rnd.randi() % details.size()]
+		if i not in DETAIL_SELTEN or rnd.randf() < 0.35:
+			k = Vector2i(i, 1)
+	var spiegeln := k.y == 0 or k.x not in DETAIL_OHNE_SPIEGEL
+	return [k, 1 if spiegeln and rnd.randf() < 0.5 else 0]
+
+
 func _terrain(td: TileData, ecken: Array) -> void:
 	td.terrain_set = 0
 	var gezaehlt := {}
@@ -138,6 +190,9 @@ func baue_szene(ts: TileSet) -> Node2D:
 
 	var boden := TileMapLayer.new()
 	boden.name = "Boden"
+	var zonen := ShaderMaterial.new()                 # grosse satte/trockene Zonen (ohne Kachelnaehte)
+	zonen.shader = load(OUT + "boden_zonen.gdshader")
+	boden.material = zonen
 	boden.tile_set = ts
 	boden.z_index = -10
 	wurzel.add_child(boden)
@@ -151,21 +206,26 @@ func baue_szene(ts: TileSet) -> Node2D:
 	# Grundstücke wie in der Vorschau: Reihe 1 hinten, Erdweg, Reihe 2 vorne
 	var plaetze := {}
 	var tiefe1 := 0
-	for n in REIHE1:
+	var rnd_richtung := RandomNumberGenerator.new()
+	rnd_richtung.seed = 5
+	var reihe1: Array = REIHE1.map(func(n: String) -> String: return _richtung(n, infos, rnd_richtung))
+	var reihe2: Array = REIHE2.map(func(n: String) -> String: return _richtung(n, infos, rnd_richtung))
+	for n in reihe1:
 		tiefe1 = max(tiefe1, int(infos[n]["kacheln"][1]))
 	var x0 := 6
 	var y0 := 6
 	var tx := x0
-	for n in REIHE1:
+	for n in reihe1:
 		plaetze[n] = Vector2i(tx, y0 + tiefe1 - int(infos[n]["kacheln"][1]))
 		tx += int(infos[n]["kacheln"][0]) + 1
 	var weg := y0 + tiefe1 + 1
 	tx = x0 + 2
-	for n in REIHE2:
+	for n in reihe2:
 		plaetze[n] = Vector2i(tx, weg + 3)
 		tx += int(infos[n]["kacheln"][0]) + 2
 
 	_berechne_wasser()
+	_berechne_asphalt()
 	_male_boden(boden, weg)
 
 	for n: String in plaetze:
@@ -174,7 +234,11 @@ func baue_szene(ts: TileSet) -> Node2D:
 	for b: Array in BASIS:
 		var n: String = b[0]
 		zaehler[n] = zaehler.get(n, 0) + 1
-		var h := _haus(boden, n, infos[n], BASIS_OFF + Vector2i(b[1], b[2]))
+		var h: Node2D
+		if infos.has(n + "_begehbar"):
+			h = _begehbar(boden, n, infos, BASIS_OFF + Vector2i(b[1], b[2]))
+		else:
+			h = _haus(boden, n, infos[n], BASIS_OFF + Vector2i(b[1], b[2]))
 		if zaehler[n] > 1:
 			h.name = h.name + str(zaehler[n])
 		h.add_to_group("iso_basis", true)
@@ -183,6 +247,7 @@ func baue_szene(ts: TileSet) -> Node2D:
 		welt.add_child(h)
 
 	var weiler := _weiler(welt, boden, infos, weg)
+	weiler.merge(_tankstelle(welt, boden, infos))
 	_wasser_kollision(wurzel, boden)
 	_verteile_deko(welt, boden, infos, plaetze, weg, weiler)
 
@@ -218,6 +283,18 @@ func _berechne_wasser() -> void:
 			var d := Vector2((x - TEICH.x) / 1.25, y - TEICH.y).length()
 			if d <= TEICH_R + 0.5 * sin(x * 1.7 + y):
 				wasser[Vector2i(x, y)] = true
+
+
+## Asphalt-Ecken: Platz der Tankstelle mit leicht ausgefranstem Rand
+func _berechne_asphalt() -> void:
+	asphalt.clear()
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = 41
+	for y in range(TANKE.y, TANKE.y + 13):
+		for x in range(TANKE.x, TANKE.x + 23):
+			var rand := y == TANKE.y or y == TANKE.y + 12 or x == TANKE.x or x == TANKE.x + 22
+			if not rand or rnd.randf() < 0.7:
+				asphalt[Vector2i(x, y)] = true
 
 
 ## Anzahl Wasser-Ecken einer Kachel (0..4)
@@ -263,6 +340,9 @@ func _male_boden(boden: TileMapLayer, weg: int) -> void:
 	for y in range(weg + 5, weg + 18):
 		for x in [52, 53]:
 			erde[Vector2i(x, y)] = true
+	for y in range(BASIS_OFF.y + 13, TANKE.y + 1):               # Pfad vom Basistor zur Tankstelle
+		for x in [BASIS_OFF.x + 8, BASIS_OFF.x + 9, BASIS_OFF.x + 10]:
+			erde[Vector2i(x, y)] = true
 	for y in range(weg + 5, int(TEICH.y) - 4):                 # Pfad vom Hof hinunter zum Teich
 		var px := 49 + int(round(sin(y / 2.5)))
 		erde[Vector2i(px, y)] = true
@@ -275,21 +355,51 @@ func _male_boden(boden: TileMapLayer, weg: int) -> void:
 				if wasser.has(e[j]):
 					w |= 1 << j
 			if w == 15:
-				boden.set_cell(Vector2i(x, y), 0, Vector2i(rnd.randi_range(6, 7), 0))
+				var v := _boden_variante(2, rnd)
+				boden.set_cell(Vector2i(x, y), 0, v[0], v[1])
 				continue
 			if w != 0:                       # Ufer: Erd-Ecken zählen hier als Gras
 				boden.set_cell(Vector2i(x, y), 2, Vector2i(w % 4, w / 4))
+				continue
+			var a := 0
+			for j in 4:
+				if asphalt.has(e[j]):
+					a |= 1 << j
+			if a == 15:
+				var v := _boden_variante(3, rnd)
+				boden.set_cell(Vector2i(x, y), 0, v[0], v[1])
+				continue
+			if a != 0:                       # Asphaltkante: Erd-Ecken zählen hier als Gras
+				boden.set_cell(Vector2i(x, y), 3, Vector2i(a % 4, a / 4))
 				continue
 			var i := 0
 			for j in 4:
 				if erde.has(e[j]):
 					i |= 1 << j
 			if i == 0:
-				boden.set_cell(Vector2i(x, y), 0, Vector2i(rnd.randi_range(0, 3), 0))
+				var v := _boden_variante(0, rnd)
+				boden.set_cell(Vector2i(x, y), 0, v[0], v[1])
 			elif i == 15:
-				boden.set_cell(Vector2i(x, y), 0, Vector2i(rnd.randi_range(4, 5), 0))
+				var v := _boden_variante(1, rnd)
+				boden.set_cell(Vector2i(x, y), 0, v[0], v[1])
 			else:
 				boden.set_cell(Vector2i(x, y), 1, Vector2i(i % 4, i / 4))
+
+
+## Blickrichtung waehlen: gibt es eine nach Suedost gedrehte Variante (name_se, aus make_iso_houses.py
+## --gedreht), nimmt sie die Haelfte der Zeit. nur_quadratisch: nur wenn sich die Grundflaeche beim Drehen
+## nicht aendert (fuer feste Plaetze, an denen eine andere Groesse anecken koennte).
+func _richtung(name: String, infos: Dictionary, _rnd: RandomNumberGenerator, nur_quadratisch := false) -> String:
+	var se := name + "_se"
+	if not infos.has(se):
+		return name
+	# abwechselnd statt Zufall, damit es sicher gemischt ist (ein Zaehler ueber alle Objekte)
+	_richtung_zaehler += 1
+	if _richtung_zaehler % 2 == 0:
+		return name
+	if nur_quadratisch and infos[name]["kacheln"][0] != infos[name]["kacheln"][1]:
+		return name
+	return se
 
 
 func _haus(boden: TileMapLayer, name: String, info: Dictionary, platz: Vector2i) -> StaticBody2D:
@@ -300,7 +410,10 @@ func _haus(boden: TileMapLayer, name: String, info: Dictionary, platz: Vector2i)
 	var links := _ecke(boden, platz + Vector2i(0, k.y))
 	var mitte := (oben + unten) / 2.0
 	var haus := StaticBody2D.new()
-	haus.name = name.capitalize().replace(" ", "")
+	# gedrehte Variante heisst im Baum wie das Original (Lichter, Tests usw. gehen nach dem Namen)
+	haus.name = name.trim_suffix("_se").capitalize().replace(" ", "")
+	if name.ends_with("_se"):
+		haus.set_meta("richtung", "suedost")
 	haus.position = mitte
 	var deko: bool = info.get("deko", false)
 	haus.add_to_group("iso_deko" if deko else "iso_haus", true)
@@ -354,9 +467,12 @@ func _verteile_deko(welt: Node2D, boden: TileMapLayer, infos: Dictionary, plaetz
 	sperre.call(BASIS_OFF + Vector2i(6, 14), BASIS_OFF + Vector2i(13, 16))            # vor dem Tor
 
 	var zaehler := {}
+	var rnd_fest := RandomNumberGenerator.new()
+	rnd_fest.seed = 9
 	var setze := func(name: String, k: Vector2i) -> void:
 		zaehler[name] = zaehler.get(name, 0) + 1
-		var h := _haus(boden, name, infos[name], k)
+		var v := _richtung(name, infos, rnd_fest, true)
+		var h := _haus(boden, v, infos[v], k)
 		h.name = h.name + str(zaehler[name])
 		welt.add_child(h)
 
@@ -419,15 +535,21 @@ func _verteile_deko(welt: Node2D, boden: TileMapLayer, infos: Dictionary, plaetz
 	setze.call("wegweiser", BASIS_OFF + Vector2i(11, -1))
 
 	# Müll und Wracks an festen Stellen bei den alten Häusern und am Weg
-	var muell := [["autowrack", Vector2i(31, weg + 4)], ["schrotthaufen", Vector2i(16, weg + 9)],
+	var muell := [["autowrack", Vector2i(27, weg + 4)], ["schrotthaufen", Vector2i(16, weg + 9)],
 		["muellsaecke", Vector2i(5, weg + 4)], ["reifenstapel", Vector2i(27, weg - 2)],
 		["rostfass", Vector2i(4, weg - 2)], ["rostfass_liegend", Vector2i(17, weg + 4)],
 		["kaputte_kiste", Vector2i(13, weg + 5)], ["papiermuell", Vector2i(11, weg + 4)],
-		["papiermuell", Vector2i(24, weg + 4)], ["muellsaecke", Vector2i(36, weg - 2)]]
+		["papiermuell", Vector2i(24, weg + 4)], ["muellsaecke", Vector2i(36, weg - 2)],
+		["militaerlaster", Vector2i(1, weg + 6)],
+		# weitere Häuser: heile im Norden/Osten, verfallene im verwilderten Osten und Süden
+		["wohnhaus", Vector2i(38, 3)], ["werkstatt", Vector2i(54, 2)], ["haus_klein", Vector2i(55, weg + 14)],
+		["haus_verfallen", Vector2i(37, 34)], ["scheune_verfallen", Vector2i(54, 30)],
+		["huette_schief", Vector2i(31, 54)]]
 	for m: Array in muell:
+		m[0] = _richtung(m[0], infos, rnd)               # Wracks und Häuser mal nach SW, mal nach SO
 		# Wunschplatz; ist er belegt, den nächsten freien Platz in der Nähe nehmen
 		var g := Vector2i(int(infos[m[0]]["kacheln"][0]), int(infos[m[0]]["kacheln"][1]))
-		for r in range(0, 4):
+		for r in range(0, 9):
 			var gefunden := false
 			for dy in range(-r, r + 1):
 				for dx in range(-r, r + 1):
@@ -443,10 +565,19 @@ func _verteile_deko(welt: Node2D, boden: TileMapLayer, infos: Dictionary, plaetz
 			if gefunden:
 				break
 
+	# Hecke entlang des Wegs im Osten
+	for x in range(52, KARTE - 1):
+		var k := Vector2i(x, weg - 2)
+		if not belegt.has(k):
+			setze.call("hecke_x", k)
+			belegt[k] = true
+
 	# Natur: am Kartenrand dichter Wald, sonst locker verteilt. Bäume halten Abstand zueinander.
 	var baeume := ["kiefer", "kiefer", "kiefer_klein", "laubbaum", "laubbaum_herbst", "laubbaum", "birke", "birke_klein", "baum_kahl"]
-	var klein := ["busch", "busch", "busch_herbst", "fels", "fels_gross", "baumstumpf", "totholz"]
-	var bodendeko := ["grasbueschel", "grasbueschel", "grasbueschel", "blumen", "blumen_rot"]
+	var klein := ["busch", "busch_gross", "busch_klein", "busch_herbst", "busch_herbst_gross", "busch_beeren",
+		"farn", "farn", "fels", "fels_gross", "baumstumpf", "totholz"]
+	var bodendeko := ["grasbueschel", "grasbueschel", "hohes_gras", "hohes_gras", "trockenes_gras", "unkraut",
+		"grasflecken", "grasflecken", "wildblumen", "blumen", "blumen_rot"]
 	for y in KARTE:
 		for x in KARTE:
 			var k := Vector2i(x, y)
@@ -458,7 +589,7 @@ func _verteile_deko(welt: Node2D, boden: TileMapLayer, infos: Dictionary, plaetz
 			if p < baum_chance:
 				setze.call(baeume[rnd.randi() % baeume.size()], k)
 				sperre.call(k - Vector2i.ONE, k + Vector2i(2, 2))
-			elif p < baum_chance + 0.05:
+			elif p < baum_chance + 0.07:
 				var n: String = klein[rnd.randi() % klein.size()]
 				var g := Vector2i(int(infos[n]["kacheln"][0]), int(infos[n]["kacheln"][1]))
 				var frei := true
@@ -468,7 +599,7 @@ func _verteile_deko(welt: Node2D, boden: TileMapLayer, infos: Dictionary, plaetz
 				if frei:
 					setze.call(n, k)
 					sperre.call(k, k + g)
-			elif p < baum_chance + 0.14:
+			elif p < baum_chance + 0.22:
 				setze.call(bodendeko[rnd.randi() % bodendeko.size()], k)
 				belegt[k] = true
 
@@ -480,9 +611,12 @@ func _weiler(welt: Node2D, boden: TileMapLayer, infos: Dictionary, weg: int) -> 
 	var zaehler := {}
 	var groesse := func(n: String) -> Vector2i:
 		return Vector2i(int(infos[n]["kacheln"][0]), int(infos[n]["kacheln"][1]))
+	var rnd_fest := RandomNumberGenerator.new()
+	rnd_fest.seed = 13
 	var setze := func(n: String, k: Vector2i, rand: int = 1) -> void:
 		zaehler[n] = zaehler.get(n, 0) + 1
-		var h := _haus(boden, n, infos[n], k)
+		var v := _richtung(n, infos, rnd_fest, true)
+		var h := _haus(boden, v, infos[v], k)
 		if zaehler[n] > 1:
 			h.name = h.name + str(zaehler[n])
 		if not infos[n].get("deko", false):
@@ -561,6 +695,53 @@ func _weiler(welt: Node2D, boden: TileMapLayer, infos: Dictionary, weg: int) -> 
 	return belegt
 
 
+## Tankstelle südlich der Basis: Shop, Dach über zwei Zapfsäulen, Preismast, Telefonzelle, Container,
+## Kanister, zwei Autowracks, Parklinien; daneben eine Reihe der interaktiven Objekte zum Anschauen.
+func _tankstelle(welt: Node2D, boden: TileMapLayer, infos: Dictionary) -> Dictionary:
+	var belegt := {}
+	var zaehler := {}
+	var setze := func(n: String, k: Vector2i) -> Node2D:
+		zaehler[n] = zaehler.get(n, 0) + 1
+		var h := _haus(boden, n, infos[n], k)
+		if zaehler[n] > 1:
+			h.name = h.name + str(zaehler[n])
+		h.add_to_group("iso_tankstelle", true)
+		welt.add_child(h)
+		return h
+	var t := TANKE
+	setze.call("tankstelle_shop", t + Vector2i(2, 1))
+	var dach: Node2D = setze.call("tankstelle_dach", t + Vector2i(10, 3))
+	dach.z_index = 5                                   # Dach liegt immer über den Figuren
+	setze.call("zapfsaeule", t + Vector2i(10, 3))
+	setze.call("zapfsaeule", t + Vector2i(10, 4))
+	setze.call("preisschild", t + Vector2i(20, 1))
+	setze.call("telefonzelle", t + Vector2i(7, 1))
+	setze.call("muellcontainer", t + Vector2i(1, 5))
+	setze.call("kanister", t + Vector2i(14, 3))
+	setze.call("limousine", t + Vector2i(2, 6))
+	setze.call("lieferwagen", t + Vector2i(16, 6))
+	setze.call("polizeiauto", t + Vector2i(15, 1))
+	for x in [8, 10, 12]:
+		setze.call("parklinie_y", t + Vector2i(x, 9))
+	for x in range(1, 22):
+		if x % 2 == 0:
+			setze.call("strich_x", t + Vector2i(x, 12))
+	# Interaktive Objekte nebeneinander (zum Anschauen)
+	var r := t + Vector2i(1, 10)
+	setze.call("mysterybox", r)
+	setze.call("upgrade_werkbank", r + Vector2i(3, 0))
+	setze.call("stromschalter_aus", r + Vector2i(6, 0))
+	setze.call("stromschalter_an", r + Vector2i(7, 0))
+	setze.call("jukebox_iso", r + Vector2i(9, 0))
+	setze.call("wand_x", r + Vector2i(11, 0))
+	setze.call("wandkauf_x", r + Vector2i(12, 0))
+	setze.call("wand_x", r + Vector2i(14, 0))
+	for y in range(t.y - 1, t.y + 15):
+		for x in range(t.x - 1, t.x + 24):
+			belegt[Vector2i(x, y)] = true
+	return belegt
+
+
 ## Wasser ist ein Hindernis: eine Raute pro Kachel mit mindestens 3 Wasser-Ecken (nicht unter der Brücke)
 func _wasser_kollision(wurzel: Node2D, boden: TileMapLayer) -> void:
 	var body := StaticBody2D.new()
@@ -575,6 +756,60 @@ func _wasser_kollision(wurzel: Node2D, boden: TileMapLayer) -> void:
 			var form := CollisionPolygon2D.new()
 			form.polygon = PackedVector2Array([m + Vector2(0, -16), m + Vector2(32, 0), m + Vector2(0, 16), m + Vector2(-32, 0)])
 			body.add_child(form)
+
+
+## Begehbares Haus: vier Bild-Ebenen (innen, vorne, vorne_tief, dach) als eigene, einzeln sortierte Knoten,
+## Kollision nur an den Wänden (Lücke an der Tür). iso_test.gd blendet beim Betreten Dach und Vorderwände um.
+func _begehbar(boden: TileMapLayer, name: String, infos: Dictionary, platz: Vector2i) -> Node2D:
+	var b: Dictionary = infos[name + "_begehbar"]
+	var k := Vector2i(int(b["kacheln"][0]), int(b["kacheln"][1]))
+	var haus := Node2D.new()
+	haus.name = name.capitalize().replace(" ", "")
+	haus.y_sort_enabled = true
+	haus.position = _ecke(boden, platz)
+	haus.add_to_group("iso_haus", true)
+	haus.add_to_group("iso_begehbar", true)
+	# Anteil (fx, fy) des Grundstücks -> Pixel relativ zur oberen Grundstücksecke
+	var punkt := func(fx: float, fy: float) -> Vector2:
+		return Vector2(fx * k.x * 32.0 - fy * k.y * 32.0, fx * k.x * 16.0 + fy * k.y * 16.0)
+	var r: Array = b["raum"]
+	var hinten: Vector2 = punkt.call(r[0], r[1])
+	var vorn: Vector2 = punkt.call(r[2], r[3])
+	for e: String in b["ebenen"]:
+		var info: Dictionary = infos[name + "_" + e]
+		var knoten := Node2D.new()
+		knoten.name = e.capitalize().replace(" ", "")
+		# Sortierung: Innenraum an der Rückwand (Figuren drinnen stehen davor), Vorderwände/Dach an der Vorderkante
+		knoten.position = hinten + Vector2(0, 2) if e == "innen" else vorn - Vector2(0, 1)
+		var s := Sprite2D.new()
+		s.name = "Bild"
+		s.texture = load(OUT + info["datei"])
+		s.centered = false
+		s.position = -knoten.position - Vector2(float(info["ursprung"][0]), float(info["ursprung"][1]))
+		knoten.add_child(s)
+		if e == "vorne_tief":
+			knoten.modulate.a = 0.0
+		haus.add_child(knoten)
+	# Wände als schmale Streifen (Anteile), vorne mit Lücke für die Tür
+	var dx := 1.6 * 1.4 / (k.x * 16.0)
+	var dy := 1.6 * 1.4 / (k.y * 16.0)
+	var tuer: Array = b["tuer"]
+	var streifen := [[r[0], r[1], r[2], r[1] + dy], [r[0], r[1], r[0] + dx, r[3]], [r[2] - dx, r[1], r[2], r[3]],
+		[r[0], r[3] - dy, tuer[0], r[3]], [tuer[1], r[3] - dy, r[2], r[3]]]
+	var body := StaticBody2D.new()
+	body.name = "Waende"
+	haus.add_child(body)
+	for q: Array in streifen:
+		var form := CollisionPolygon2D.new()
+		form.polygon = PackedVector2Array([punkt.call(q[0], q[1]), punkt.call(q[2], q[1]), punkt.call(q[2], q[3]),
+			punkt.call(q[0], q[3])])
+		body.add_child(form)
+	# Innenraum (für "bin ich drinnen?"), etwas eingerückt
+	var innen := PackedVector2Array()
+	for q in [[r[0] + dx, r[1] + dy], [r[2] - dx, r[1] + dy], [r[2] - dx, r[3] - dy], [r[0] + dx, r[3] - dy]]:
+		innen.append(haus.position + punkt.call(q[0], q[1]))
+	haus.set_meta("raum", innen)
+	return haus
 
 
 ## Pickup-Schatten: kleines Oval genau auf dem Fusspunkt

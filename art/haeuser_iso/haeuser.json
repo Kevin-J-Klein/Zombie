@@ -269,6 +269,150 @@
       148
     ]
   },
+  "tankstelle_shop": {
+    "kacheln": [
+      4,
+      3
+    ],
+    "anker": [
+      128,
+      157
+    ],
+    "ursprung": [
+      96,
+      45
+    ],
+    "groesse": [
+      280,
+      160
+    ]
+  },
+  "tankstelle_dach": {
+    "kacheln": [
+      3,
+      2
+    ],
+    "anker": [
+      102,
+      133
+    ],
+    "ursprung": [
+      70,
+      53
+    ],
+    "groesse": [
+      247,
+      147
+    ]
+  },
+  "haus_klein": {
+    "kacheln": [
+      4,
+      3
+    ],
+    "anker": [
+      120,
+      148
+    ],
+    "ursprung": [
+      88,
+      36
+    ],
+    "groesse": [
+      249,
+      145
+    ]
+  },
+  "wohnhaus": {
+    "kacheln": [
+      4,
+      3
+    ],
+    "anker": [
+      137,
+      194
+    ],
+    "ursprung": [
+      105,
+      82
+    ],
+    "groesse": [
+      357,
+      214
+    ]
+  },
+  "werkstatt": {
+    "kacheln": [
+      5,
+      4
+    ],
+    "anker": [
+      127,
+      182
+    ],
+    "ursprung": [
+      95,
+      38
+    ],
+    "groesse": [
+      290,
+      166
+    ]
+  },
+  "haus_verfallen": {
+    "kacheln": [
+      5,
+      3
+    ],
+    "anker": [
+      145,
+      162
+    ],
+    "ursprung": [
+      81,
+      34
+    ],
+    "groesse": [
+      285,
+      158
+    ]
+  },
+  "scheune_verfallen": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "anker": [
+      26,
+      101
+    ],
+    "ursprung": [
+      26,
+      69
+    ],
+    "groesse": [
+      334,
+      183
+    ]
+  },
+  "huette_schief": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "anker": [
+      27,
+      79
+    ],
+    "ursprung": [
+      27,
+      47
+    ],
+    "groesse": [
+      193,
+      104
+    ]
+  },
   "kiefer": {
     "kacheln": [
       1,
@@ -798,16 +942,16 @@
   },
   "autowrack": {
     "kacheln": [
-      3,
-      2
+      4,
+      3
     ],
     "ursprung": [
-      67,
-      27
+      106,
+      28
     ],
     "groesse": [
-      198,
-      113
+      268,
+      142
     ],
     "datei": "deko/autowrack.png",
     "deko": true,
@@ -1374,6 +1518,431 @@
     "deko": true,
     "fest": true
   },
+  "zapfsaeule": {
+    "kacheln": [
+      2,
+      1
+    ],
+    "ursprung": [
+      18,
+      11
+    ],
+    "groesse": [
+      93,
+      55
+    ],
+    "datei": "deko/zapfsaeule.png",
+    "deko": true,
+    "fest": true
+  },
+  "preisschild": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      23,
+      56
+    ],
+    "groesse": [
+      137,
+      96
+    ],
+    "datei": "deko/preisschild.png",
+    "deko": true,
+    "fest": true
+  },
+  "telefonzelle": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      27,
+      39
+    ],
+    "groesse": [
+      114,
+      76
+    ],
+    "datei": "deko/telefonzelle.png",
+    "deko": true,
+    "fest": true
+  },
+  "muellcontainer": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      22,
+      28
+    ],
+    "groesse": [
+      112,
+      63
+    ],
+    "datei": "deko/muellcontainer.png",
+    "deko": true,
+    "fest": true
+  },
+  "kanister": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      17,
+      5
+    ],
+    "groesse": [
+      51,
+      31
+    ],
+    "datei": "deko/kanister.png",
+    "deko": true,
+    "fest": true
+  },
+  "limousine": {
+    "kacheln": [
+      4,
+      3
+    ],
+    "ursprung": [
+      86,
+      16
+    ],
+    "groesse": [
+      234,
+      125
+    ],
+    "datei": "deko/limousine.png",
+    "deko": true,
+    "fest": true
+  },
+  "lieferwagen": {
+    "kacheln": [
+      4,
+      3
+    ],
+    "ursprung": [
+      123,
+      53
+    ],
+    "groesse": [
+      301,
+      169
+    ],
+    "datei": "deko/lieferwagen.png",
+    "deko": true,
+    "fest": true
+  },
+  "polizeiauto": {
+    "kacheln": [
+      4,
+      3
+    ],
+    "ursprung": [
+      86,
+      16
+    ],
+    "groesse": [
+      234,
+      125
+    ],
+    "datei": "deko/polizeiauto.png",
+    "deko": true,
+    "fest": true
+  },
+  "militaerlaster": {
+    "kacheln": [
+      5,
+      3
+    ],
+    "ursprung": [
+      103,
+      38
+    ],
+    "groesse": [
+      333,
+      181
+    ],
+    "datei": "deko/militaerlaster.png",
+    "deko": true,
+    "fest": true
+  },
+  "strich_x": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      16,
+      -7
+    ],
+    "groesse": [
+      32,
+      18
+    ],
+    "datei": "deko/strich_x.png",
+    "deko": true,
+    "fest": false
+  },
+  "strich_y": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      16,
+      -7
+    ],
+    "groesse": [
+      32,
+      18
+    ],
+    "datei": "deko/strich_y.png",
+    "deko": true,
+    "fest": false
+  },
+  "parklinie_x": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      20,
+      -5
+    ],
+    "groesse": [
+      40,
+      22
+    ],
+    "datei": "deko/parklinie_x.png",
+    "deko": true,
+    "fest": false
+  },
+  "parklinie_y": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      20,
+      -5
+    ],
+    "groesse": [
+      40,
+      22
+    ],
+    "datei": "deko/parklinie_y.png",
+    "deko": true,
+    "fest": false
+  },
+  "busch_gross": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      43,
+      26
+    ],
+    "groesse": [
+      118,
+      70
+    ],
+    "datei": "deko/busch_gross.png",
+    "deko": true,
+    "fest": true
+  },
+  "busch_klein": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      27,
+      9
+    ],
+    "groesse": [
+      80,
+      45
+    ],
+    "datei": "deko/busch_klein.png",
+    "deko": true,
+    "fest": false
+  },
+  "busch_herbst_gross": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      44,
+      26
+    ],
+    "groesse": [
+      110,
+      62
+    ],
+    "datei": "deko/busch_herbst_gross.png",
+    "deko": true,
+    "fest": true
+  },
+  "busch_beeren": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      38,
+      18
+    ],
+    "groesse": [
+      97,
+      57
+    ],
+    "datei": "deko/busch_beeren.png",
+    "deko": true,
+    "fest": true
+  },
+  "hecke_x": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      36,
+      23
+    ],
+    "groesse": [
+      100,
+      56
+    ],
+    "datei": "deko/hecke_x.png",
+    "deko": true,
+    "fest": true
+  },
+  "hecke_y": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      33,
+      23
+    ],
+    "groesse": [
+      96,
+      56
+    ],
+    "datei": "deko/hecke_y.png",
+    "deko": true,
+    "fest": true
+  },
+  "farn": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      36,
+      8
+    ],
+    "groesse": [
+      73,
+      45
+    ],
+    "datei": "deko/farn.png",
+    "deko": true,
+    "fest": false
+  },
+  "hohes_gras": {
+    "kacheln": [
+      2,
+      1
+    ],
+    "ursprung": [
+      13,
+      10
+    ],
+    "groesse": [
+      96,
+      52
+    ],
+    "datei": "deko/hohes_gras.png",
+    "deko": true,
+    "fest": false
+  },
+  "trockenes_gras": {
+    "kacheln": [
+      2,
+      1
+    ],
+    "ursprung": [
+      12,
+      6
+    ],
+    "groesse": [
+      78,
+      48
+    ],
+    "datei": "deko/trockenes_gras.png",
+    "deko": true,
+    "fest": false
+  },
+  "unkraut": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      26,
+      1
+    ],
+    "groesse": [
+      61,
+      36
+    ],
+    "datei": "deko/unkraut.png",
+    "deko": true,
+    "fest": false
+  },
+  "grasflecken": {
+    "kacheln": [
+      2,
+      2
+    ],
+    "ursprung": [
+      30,
+      -10
+    ],
+    "groesse": [
+      65,
+      40
+    ],
+    "datei": "deko/grasflecken.png",
+    "deko": true,
+    "fest": false
+  },
+  "wildblumen": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      35,
+      12
+    ],
+    "groesse": [
+      87,
+      48
+    ],
+    "datei": "deko/wildblumen.png",
+    "deko": true,
+    "fest": false
+  },
   "wand_x": {
     "kacheln": [
       2,
@@ -1764,5 +2333,884 @@
     "datei": "spiel/pickup_bombe.png",
     "deko": true,
     "fest": false
+  },
+  "wandkauf_x": {
+    "kacheln": [
+      2,
+      1
+    ],
+    "ursprung": [
+      12,
+      24
+    ],
+    "groesse": [
+      104,
+      68
+    ],
+    "datei": "spiel/wandkauf_x.png",
+    "deko": true,
+    "fest": true
+  },
+  "wandkauf_y": {
+    "kacheln": [
+      1,
+      2
+    ],
+    "ursprung": [
+      40,
+      24
+    ],
+    "groesse": [
+      102,
+      68
+    ],
+    "datei": "spiel/wandkauf_y.png",
+    "deko": true,
+    "fest": true
+  },
+  "mysterybox": {
+    "kacheln": [
+      2,
+      1
+    ],
+    "ursprung": [
+      23,
+      15
+    ],
+    "groesse": [
+      106,
+      64
+    ],
+    "datei": "spiel/mysterybox.png",
+    "deko": true,
+    "fest": true
+  },
+  "upgrade_werkbank": {
+    "kacheln": [
+      2,
+      1
+    ],
+    "ursprung": [
+      30,
+      33
+    ],
+    "groesse": [
+      142,
+      85
+    ],
+    "datei": "spiel/upgrade_werkbank.png",
+    "deko": true,
+    "fest": true
+  },
+  "stromschalter_aus": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      23,
+      43
+    ],
+    "groesse": [
+      87,
+      77
+    ],
+    "datei": "spiel/stromschalter_aus.png",
+    "deko": true,
+    "fest": true
+  },
+  "stromschalter_an": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      23,
+      43
+    ],
+    "groesse": [
+      87,
+      80
+    ],
+    "datei": "spiel/stromschalter_an.png",
+    "deko": true,
+    "fest": true
+  },
+  "jukebox_iso": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      28,
+      24
+    ],
+    "groesse": [
+      94,
+      59
+    ],
+    "datei": "spiel/jukebox_iso.png",
+    "deko": true,
+    "fest": true
+  },
+  "heldenhaus_innen": {
+    "kacheln": [
+      6,
+      5
+    ],
+    "ursprung": [
+      131,
+      46
+    ],
+    "groesse": [
+      353,
+      192
+    ],
+    "datei": "begehbar/heldenhaus_innen.png"
+  },
+  "heldenhaus_vorne": {
+    "kacheln": [
+      6,
+      5
+    ],
+    "ursprung": [
+      96,
+      -2
+    ],
+    "groesse": [
+      315,
+      137
+    ],
+    "datei": "begehbar/heldenhaus_vorne.png"
+  },
+  "heldenhaus_vorne_tief": {
+    "kacheln": [
+      6,
+      5
+    ],
+    "ursprung": [
+      95,
+      -35
+    ],
+    "groesse": [
+      262,
+      98
+    ],
+    "datei": "begehbar/heldenhaus_vorne_tief.png"
+  },
+  "heldenhaus_dach": {
+    "kacheln": [
+      6,
+      5
+    ],
+    "ursprung": [
+      114,
+      92
+    ],
+    "groesse": [
+      428,
+      245
+    ],
+    "datei": "begehbar/heldenhaus_dach.png"
+  },
+  "heldenhaus_begehbar": {
+    "kacheln": [
+      6,
+      5
+    ],
+    "raum": [
+      0.0729,
+      0.05,
+      0.7437,
+      0.645
+    ],
+    "tuer": [
+      0.1604,
+      0.3062
+    ],
+    "ebenen": [
+      "innen",
+      "vorne",
+      "vorne_tief",
+      "dach"
+    ]
+  },
+  "haus_klein_se": {
+    "kacheln": [
+      3,
+      4
+    ],
+    "anker": [
+      87,
+      146
+    ],
+    "ursprung": [
+      119,
+      34
+    ],
+    "groesse": [
+      243,
+      149
+    ]
+  },
+  "werkbank_se": {
+    "kacheln": [
+      1,
+      2
+    ],
+    "ursprung": [
+      60,
+      7
+    ],
+    "groesse": [
+      98,
+      58
+    ],
+    "datei": "deko/werkbank_se.png",
+    "deko": true,
+    "fest": true
+  },
+  "polizeiauto_se": {
+    "kacheln": [
+      3,
+      4
+    ],
+    "ursprung": [
+      130,
+      16
+    ],
+    "groesse": [
+      235,
+      125
+    ],
+    "datei": "deko/polizeiauto_se.png",
+    "deko": true,
+    "fest": true
+  },
+  "holzhuette_se": {
+    "kacheln": [
+      4,
+      5
+    ],
+    "anker": [
+      131,
+      187
+    ],
+    "ursprung": [
+      163,
+      43
+    ],
+    "groesse": [
+      324,
+      182
+    ]
+  },
+  "backsteinhaus_se": {
+    "kacheln": [
+      5,
+      5
+    ],
+    "anker": [
+      159,
+      251
+    ],
+    "ursprung": [
+      159,
+      91
+    ],
+    "groesse": [
+      415,
+      260
+    ]
+  },
+  "scheune_se": {
+    "kacheln": [
+      5,
+      7
+    ],
+    "anker": [
+      157,
+      228
+    ],
+    "ursprung": [
+      221,
+      36
+    ],
+    "groesse": [
+      400,
+      223
+    ]
+  },
+  "vorstadthaus_se": {
+    "kacheln": [
+      4,
+      6
+    ],
+    "anker": [
+      117,
+      180
+    ],
+    "ursprung": [
+      181,
+      20
+    ],
+    "groesse": [
+      349,
+      185
+    ]
+  },
+  "ruine_se": {
+    "kacheln": [
+      5,
+      5
+    ],
+    "anker": [
+      144,
+      215
+    ],
+    "ursprung": [
+      144,
+      55
+    ],
+    "groesse": [
+      280,
+      198
+    ]
+  },
+  "bauernhaus_se": {
+    "kacheln": [
+      4,
+      6
+    ],
+    "anker": [
+      99,
+      210
+    ],
+    "ursprung": [
+      163,
+      50
+    ],
+    "groesse": [
+      319,
+      198
+    ]
+  },
+  "scheune_holz_se": {
+    "kacheln": [
+      5,
+      7
+    ],
+    "anker": [
+      147,
+      215
+    ],
+    "ursprung": [
+      211,
+      23
+    ],
+    "groesse": [
+      347,
+      201
+    ]
+  },
+  "kapelle_se": {
+    "kacheln": [
+      5,
+      4
+    ],
+    "anker": [
+      142,
+      185
+    ],
+    "ursprung": [
+      110,
+      41
+    ],
+    "groesse": [
+      338,
+      180
+    ]
+  },
+  "jagdhuette_se": {
+    "kacheln": [
+      3,
+      3
+    ],
+    "anker": [
+      95,
+      137
+    ],
+    "ursprung": [
+      95,
+      41
+    ],
+    "groesse": [
+      244,
+      144
+    ]
+  },
+  "wohnhaus_se": {
+    "kacheln": [
+      3,
+      4
+    ],
+    "anker": [
+      103,
+      201
+    ],
+    "ursprung": [
+      135,
+      89
+    ],
+    "groesse": [
+      357,
+      221
+    ]
+  },
+  "werkstatt_se": {
+    "kacheln": [
+      4,
+      5
+    ],
+    "anker": [
+      110,
+      174
+    ],
+    "ursprung": [
+      142,
+      30
+    ],
+    "groesse": [
+      280,
+      166
+    ]
+  },
+  "haus_verfallen_se": {
+    "kacheln": [
+      3,
+      5
+    ],
+    "anker": [
+      81,
+      166
+    ],
+    "ursprung": [
+      145,
+      38
+    ],
+    "groesse": [
+      262,
+      161
+    ]
+  },
+  "scheune_verfallen_se": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "anker": [
+      89,
+      183
+    ],
+    "ursprung": [
+      89,
+      151
+    ],
+    "groesse": [
+      323,
+      183
+    ]
+  },
+  "huette_schief_se": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "anker": [
+      66,
+      107
+    ],
+    "ursprung": [
+      66,
+      75
+    ],
+    "groesse": [
+      176,
+      108
+    ]
+  },
+  "sandsaecke_se": {
+    "kacheln": [
+      1,
+      2
+    ],
+    "ursprung": [
+      39,
+      -6
+    ],
+    "groesse": [
+      56,
+      33
+    ],
+    "datei": "deko/sandsaecke_se.png",
+    "deko": true,
+    "fest": true
+  },
+  "reifenstapel_se": {
+    "kacheln": [
+      1,
+      2
+    ],
+    "ursprung": [
+      47,
+      -6
+    ],
+    "groesse": [
+      68,
+      33
+    ],
+    "datei": "deko/reifenstapel_se.png",
+    "deko": true,
+    "fest": true
+  },
+  "schrotthaufen_se": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      30,
+      -3
+    ],
+    "groesse": [
+      82,
+      39
+    ],
+    "datei": "deko/schrotthaufen_se.png",
+    "deko": true,
+    "fest": true
+  },
+  "kaputte_kiste_se": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      22,
+      1
+    ],
+    "groesse": [
+      48,
+      31
+    ],
+    "datei": "deko/kaputte_kiste_se.png",
+    "deko": true,
+    "fest": true
+  },
+  "wegweiser_se": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      8,
+      41
+    ],
+    "groesse": [
+      102,
+      79
+    ],
+    "datei": "deko/wegweiser_se.png",
+    "deko": true,
+    "fest": true
+  },
+  "autowrack_se": {
+    "kacheln": [
+      3,
+      4
+    ],
+    "ursprung": [
+      149,
+      25
+    ],
+    "groesse": [
+      269,
+      143
+    ],
+    "datei": "deko/autowrack_se.png",
+    "deko": true,
+    "fest": true
+  },
+  "zelt_sanitaet_se": {
+    "kacheln": [
+      4,
+      3
+    ],
+    "ursprung": [
+      53,
+      -8
+    ],
+    "groesse": [
+      162,
+      90
+    ],
+    "datei": "deko/zelt_sanitaet_se.png",
+    "deko": true,
+    "fest": true
+  },
+  "heuballen_se": {
+    "kacheln": [
+      2,
+      2
+    ],
+    "ursprung": [
+      50,
+      4
+    ],
+    "groesse": [
+      91,
+      65
+    ],
+    "datei": "deko/heuballen_se.png",
+    "deko": true,
+    "fest": true
+  },
+  "karren_se": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      28,
+      26
+    ],
+    "groesse": [
+      114,
+      64
+    ],
+    "datei": "deko/karren_se.png",
+    "deko": true,
+    "fest": true
+  },
+  "graeber_se": {
+    "kacheln": [
+      2,
+      3
+    ],
+    "ursprung": [
+      67,
+      6
+    ],
+    "groesse": [
+      101,
+      72
+    ],
+    "datei": "deko/graeber_se.png",
+    "deko": true,
+    "fest": true
+  },
+  "plumpsklo_se": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      39,
+      47
+    ],
+    "groesse": [
+      137,
+      92
+    ],
+    "datei": "deko/plumpsklo_se.png",
+    "deko": true,
+    "fest": true
+  },
+  "kistenstapel_se": {
+    "kacheln": [
+      2,
+      2
+    ],
+    "ursprung": [
+      48,
+      8
+    ],
+    "groesse": [
+      106,
+      62
+    ],
+    "datei": "deko/kistenstapel_se.png",
+    "deko": true,
+    "fest": true
+  },
+  "generator_se": {
+    "kacheln": [
+      1,
+      2
+    ],
+    "ursprung": [
+      60,
+      6
+    ],
+    "groesse": [
+      94,
+      57
+    ],
+    "datei": "deko/generator_se.png",
+    "deko": true,
+    "fest": true
+  },
+  "ruderboot_se": {
+    "kacheln": [
+      1,
+      2
+    ],
+    "ursprung": [
+      50,
+      0
+    ],
+    "groesse": [
+      82,
+      43
+    ],
+    "datei": "deko/ruderboot_se.png",
+    "deko": true,
+    "fest": false
+  },
+  "bienenstoecke_se": {
+    "kacheln": [
+      1,
+      2
+    ],
+    "ursprung": [
+      48,
+      7
+    ],
+    "groesse": [
+      86,
+      52
+    ],
+    "datei": "deko/bienenstoecke_se.png",
+    "deko": true,
+    "fest": true
+  },
+  "huehnerstall_se": {
+    "kacheln": [
+      2,
+      1
+    ],
+    "ursprung": [
+      28,
+      25
+    ],
+    "groesse": [
+      107,
+      70
+    ],
+    "datei": "deko/huehnerstall_se.png",
+    "deko": true,
+    "fest": true
+  },
+  "holzhaufen_se": {
+    "kacheln": [
+      2,
+      2
+    ],
+    "ursprung": [
+      46,
+      0
+    ],
+    "groesse": [
+      103,
+      57
+    ],
+    "datei": "deko/holzhaufen_se.png",
+    "deko": true,
+    "fest": true
+  },
+  "telefonzelle_se": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      28,
+      38
+    ],
+    "groesse": [
+      114,
+      76
+    ],
+    "datei": "deko/telefonzelle_se.png",
+    "deko": true,
+    "fest": true
+  },
+  "muellcontainer_se": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      52,
+      34
+    ],
+    "groesse": [
+      110,
+      63
+    ],
+    "datei": "deko/muellcontainer_se.png",
+    "deko": true,
+    "fest": true
+  },
+  "limousine_se": {
+    "kacheln": [
+      3,
+      4
+    ],
+    "ursprung": [
+      130,
+      16
+    ],
+    "groesse": [
+      234,
+      125
+    ],
+    "datei": "deko/limousine_se.png",
+    "deko": true,
+    "fest": true
+  },
+  "lieferwagen_se": {
+    "kacheln": [
+      3,
+      4
+    ],
+    "ursprung": [
+      142,
+      37
+    ],
+    "groesse": [
+      278,
+      170
+    ],
+    "datei": "deko/lieferwagen_se.png",
+    "deko": true,
+    "fest": true
+  },
+  "militaerlaster_se": {
+    "kacheln": [
+      3,
+      5
+    ],
+    "ursprung": [
+      186,
+      43
+    ],
+    "groesse": [
+      333,
+      184
+    ],
+    "datei": "deko/militaerlaster_se.png",
+    "deko": true,
+    "fest": true
   }
 }

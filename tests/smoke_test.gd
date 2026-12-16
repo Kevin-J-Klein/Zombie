@@ -507,16 +507,23 @@ func run_testgelaende() -> void:
 	await wait(0.2)
 	var ts := t.boden.tile_set
 	check(ts.tile_shape == TileSet.TILE_SHAPE_ISOMETRIC and ts.tile_size == Vector2i(64, 32)
-		and ts.get_terrain_set_mode(0) == TileSet.TERRAIN_MODE_MATCH_CORNERS and ts.get_terrains_count(0) == 3,
-		"Iso-Testgelände: Kacheln isometrisch 64x32, Terrain Gras/Erde/Wasser mit Ecken-Abgleich")
-	check(t.boden.get_used_cells().size() > 1000 and t.haeuser().size() == 15
+		and ts.get_terrain_set_mode(0) == TileSet.TERRAIN_MODE_MATCH_CORNERS and ts.get_terrains_count(0) == 4,
+		"Iso-Testgelände: Kacheln isometrisch 64x32, Terrain Gras/Erde/Wasser/Asphalt mit Ecken-Abgleich")
+	var asph := 0
+	for c in t.boden.get_used_cells():
+		if t.boden.get_cell_source_id(c) == 3 or (t.boden.get_cell_source_id(c) == 0 and t.boden.get_cell_tile_data(c).terrain == 3):
+			asph += 1
+	check(asph > 150 and get_tree().get_nodes_in_group("iso_tankstelle").size() >= 25
+		and t.has_node("Welt/TankstelleShop") and t.has_node("Welt/Mysterybox"),
+		"Iso-Tankstelle: Asphaltplatz, Shop, Dach, Zapfsäulen, Wracks und interaktive Objekte")
+	check(t.boden.get_used_cells().size() > 1000 and t.haeuser().size() == 23
 		and get_tree().get_nodes_in_group("iso_basis").size() == 6,
 		"Iso-Testgelände: Boden bemalt, 5 Häuser und die Basis (Haus, Laden, Brett, 2 Laternen, Feuer) platziert")
 	check(get_tree().get_nodes_in_group("iso_deko").size() > 100,
 		"Iso-Testgelände: Natur, Zäune und Müll verteilt")
 	var wasser_kacheln := 0
 	for c in t.boden.get_used_cells():
-		if t.boden.get_cell_source_id(c) == 2 or t.boden.get_cell_atlas_coords(c).x >= 6:
+		if t.boden.get_cell_source_id(c) == 2 or (t.boden.get_cell_source_id(c) == 0 and t.boden.get_cell_tile_data(c).terrain == 2):
 			wasser_kacheln += 1
 	check(wasser_kacheln > 80 and t.get_node("Wasser").get_child_count() > 50 and t.has_node("Welt/Bruecke")
 		and get_tree().get_nodes_in_group("iso_weiler").size() == 4,
@@ -556,6 +563,19 @@ func run_testgelaende() -> void:
 	var pk: Node2D = get_tree().get_nodes_in_group("iso_pickup")[0]
 	t.einsammeln(pk)
 	check(get_tree().get_nodes_in_group("iso_pickup").size() == 4, "Iso-Pickup: einsammeln entfernt es")
+	# Begehbares Heldenhaus: drinnen Dach weg, Vorderwände kniehoch
+	var heldenhaus: Node2D = t.get_node("Welt/Heldenhaus")
+	var raum: PackedVector2Array = heldenhaus.get_meta("raum")
+	var mitte := (raum[0] + raum[2]) / 2.0
+	var draussen_vorher := t.spieler.position
+	t.spieler.position = mitte
+	await wait(0.5)
+	var drinnen_ok: bool = t.ist_drinnen(heldenhaus) and heldenhaus.get_node("Dach").modulate.a < 0.1 \
+		and heldenhaus.get_node("VorneTief").modulate.a > 0.9
+	t.spieler.position = draussen_vorher
+	await wait(0.5)
+	check(drinnen_ok and heldenhaus.get_node("Dach").modulate.a > 0.9 and heldenhaus.get_node("Waende").get_child_count() == 5,
+		"Iso-Heldenhaus begehbar: drinnen Dach aus und Wände tief, draussen wieder ganz")
 	var start := t.zombie.position.distance_to(t.spieler.position)
 	await wait(1.0)
 	check(t.zombie.position.distance_to(t.spieler.position) < start, "Iso-Testgelände: Zombie läuft zum Spieler")

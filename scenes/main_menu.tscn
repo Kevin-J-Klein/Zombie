@@ -3,6 +3,17 @@
 [ext_resource type="Script" uid="uid://do1rbl4lvdamr" path="res://scripts/main_menu.gd" id="1_script"]
 [ext_resource type="Script" uid="uid://c0rtafqpa6eg2" path="res://scripts/figur_vorschau.gd" id="2_figur"]
 [ext_resource type="PackedScene" path="res://scenes/slot_card.tscn" id="3_card"]
+[ext_resource type="Texture2D" path="res://art/ui/menu_basis.png" id="4_basis"]
+[ext_resource type="Script" path="res://scripts/menu_hintergrund.gd" id="5_hgr"]
+[ext_resource type="Shader" path="res://art/ui/shader/daemmerung.gdshader" id="6_daemm"]
+[ext_resource type="Shader" path="res://art/ui/shader/vignette.gdshader" id="7_vign"]
+[ext_resource type="Script" path="res://scripts/titel_schild.gd" id="8_titel"]
+
+[sub_resource type="ShaderMaterial" id="Mat_daemm"]
+shader = ExtResource("6_daemm")
+
+[sub_resource type="ShaderMaterial" id="Mat_vign"]
+shader = ExtResource("7_vign")
 
 [node name="MainMenu" type="Control" unique_id=1105061164]
 layout_mode = 3
@@ -22,6 +33,28 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 color = Color(0.109804, 0.164706, 0.109804, 1)
+
+[node name="Basis" type="TextureRect" parent="."]
+material = SubResource("Mat_daemm")
+layout_mode = 0
+offset_left = -40.0
+offset_top = -120.0
+offset_right = 1560.0
+offset_bottom = 780.0
+mouse_filter = 2
+texture = ExtResource("4_basis")
+stretch_mode = 2
+script = ExtResource("5_hgr")
+
+[node name="Vignette" type="ColorRect" parent="."]
+material = SubResource("Mat_vign")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
 [node name="Zombiereihe" type="HBoxContainer" parent="." unique_id=236451750]
 layout_mode = 1
@@ -219,19 +252,16 @@ anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -580.0
-offset_top = 34.0
+offset_top = 0.0
 offset_right = 580.0
 grow_horizontal = 2
 theme_override_constants/separation = 6
 
-[node name="Titel" type="Label" parent="Inhalt" unique_id=1338677433]
+[node name="Titel" type="Control" parent="Inhalt" unique_id=1338677433]
+custom_minimum_size = Vector2(420, 276)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.784314, 0.156863, 0.117647, 1)
-theme_override_colors/font_outline_color = Color(0.101961, 0.0392157, 0.0313726, 1)
-theme_override_constants/outline_size = 14
-theme_override_font_sizes/font_size = 64
-text = "ZOMBIE GAME"
-horizontal_alignment = 1
+mouse_filter = 2
+script = ExtResource("8_titel")
 
 [node name="Untertitel" type="Label" parent="Inhalt" unique_id=1813831274]
 layout_mode = 2

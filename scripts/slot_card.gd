@@ -10,6 +10,8 @@ signal delete_pressed(slot: int)
 var slot := 1
 var exists := false
 
+const TINTE_HELL := Color("#6a5440")   # Beschriftung auf dem Zettel (Werte in UiStil.UI_INK)
+
 @onready var title_label: Label = %Platz
 @onready var last_label: Label = %Zuletzt
 @onready var name_edit: LineEdit = %Name
@@ -26,6 +28,36 @@ func _ready() -> void:
 			Save.rename_slot(slot, name_edit.text))
 	play_button.pressed.connect(func() -> void: play_pressed.emit(slot))
 	delete_button.pressed.connect(func() -> void: delete_pressed.emit(slot))
+	_tagebuch_zettel()
+
+
+## Werte und «Leer» kommen auf einen angepinnten, linierten Zettel (Tagebuch des Ueberlebenden)
+func _tagebuch_zettel() -> void:
+	var spalte := stats.get_parent()
+	var zettel := PanelContainer.new()
+	var stil := UiStil.tex_style("zettel", 12.0)
+	stil.content_margin_left = 16.0
+	stil.content_margin_right = 16.0
+	stil.content_margin_top = 14.0
+	stil.content_margin_bottom = 12.0
+	zettel.add_theme_stylebox_override("panel", stil)
+	zettel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	spalte.add_child(zettel)
+	spalte.move_child(zettel, stats.get_index())
+	var innen := VBoxContainer.new()
+	innen.add_theme_constant_override("separation", 2)
+	zettel.add_child(innen)
+	for k: Control in [stats, empty_label]:
+		k.reparent(innen, false)
+	for zeile in stats.get_children():
+		(zeile.get_node("Name") as Label).add_theme_color_override("font_color", TINTE_HELL)
+		(zeile.get_node("Wert") as Label).add_theme_color_override("font_color", UiStil.UI_INK)
+	empty_label.add_theme_color_override("font_color", TINTE_HELL)
+	empty_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	empty_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var nadel: Texture2D = Pack.tex("ui/nadel")
+	zettel.draw.connect(func() -> void:
+		zettel.draw_texture(nadel, Vector2(roundf(zettel.size.x * 0.5 - nadel.get_width() * 0.5), -12.0)))
 
 
 ## Zeigt Platz n mit den Daten aus Save.slot_info(n).
@@ -37,6 +69,7 @@ func show_slot(n: int, info: Dictionary, last_played: bool, delete_armed: bool) 
 	name_edit.text = info["name"]
 	stats.visible = exists
 	empty_label.visible = not exists
+	empty_label.text = "Neues Tagebuch\nbeginnen"
 	if exists:
 		_set_stat("Schrott", HubData.num(info["scrap"]))
 		_set_stat("BesteRunde", str(info["best_round"]) if info["best_round"] > 0 else "–")
