@@ -507,10 +507,35 @@ func run_testgelaende() -> void:
 	await wait(0.2)
 	var ts := t.boden.tile_set
 	check(ts.tile_shape == TileSet.TILE_SHAPE_ISOMETRIC and ts.tile_size == Vector2i(64, 32)
-		and ts.get_terrain_set_mode(0) == TileSet.TERRAIN_MODE_MATCH_CORNERS and ts.get_terrains_count(0) == 2,
-		"Iso-Testgelände: Kacheln isometrisch 64x32, Terrain Gras/Erde mit Ecken-Abgleich")
-	check(t.boden.get_used_cells().size() > 1000 and t.haeuser().size() == 5,
-		"Iso-Testgelände: Boden bemalt und 5 Häuser platziert")
+		and ts.get_terrain_set_mode(0) == TileSet.TERRAIN_MODE_MATCH_CORNERS and ts.get_terrains_count(0) == 3,
+		"Iso-Testgelände: Kacheln isometrisch 64x32, Terrain Gras/Erde/Wasser mit Ecken-Abgleich")
+	check(t.boden.get_used_cells().size() > 1000 and t.haeuser().size() == 15
+		and get_tree().get_nodes_in_group("iso_basis").size() == 6,
+		"Iso-Testgelände: Boden bemalt, 5 Häuser und die Basis (Haus, Laden, Brett, 2 Laternen, Feuer) platziert")
+	check(get_tree().get_nodes_in_group("iso_deko").size() > 100,
+		"Iso-Testgelände: Natur, Zäune und Müll verteilt")
+	var wasser_kacheln := 0
+	for c in t.boden.get_used_cells():
+		if t.boden.get_cell_source_id(c) == 2 or t.boden.get_cell_atlas_coords(c).x >= 6:
+			wasser_kacheln += 1
+	check(wasser_kacheln > 80 and t.get_node("Wasser").get_child_count() > 50 and t.has_node("Welt/Bruecke")
+		and get_tree().get_nodes_in_group("iso_weiler").size() == 4,
+		"Iso-Testgelände: Bach, Teich, Brücke und Weiler (Bauernhaus, Scheune, Kapelle, Hütte)")
+	var lager := 0
+	for n: Node in get_tree().get_nodes_in_group("iso_deko"):
+		for name in ["Wasserturm", "Wachturm", "Brunnen", "ZeltSanitaet", "Gemuesebeet"]:
+			if String(n.name).begins_with(name):
+				lager += 1
+	check(lager >= 6, "Iso-Testgelände: Lagerkram (Türme, Brunnen, Zelt, Beet) steht")
+	var laden: Node2D = t.get_node("Welt/Laden")
+	var war_ruine: bool = laden.get_node("BildKaputt").visible and not laden.get_node("Bild").visible
+	var spieler_pos := t.spieler.position
+	t.spieler.position = laden.position + Vector2(0, 40)
+	var nah := t.ausbau_in_reichweite() == laden
+	t.ausbauen(laden)
+	check(war_ruine and nah and laden.get_node("Bild").visible and not laden.get_node("BildKaputt").visible
+		and t.ausbau_in_reichweite() == null, "Iso-Testgelände: Laden startet als Ruine und lässt sich ausbauen")
+	t.spieler.position = spieler_pos
 	var start := t.zombie.position.distance_to(t.spieler.position)
 	await wait(1.0)
 	check(t.zombie.position.distance_to(t.spieler.position) < start, "Iso-Testgelände: Zombie läuft zum Spieler")

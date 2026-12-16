@@ -88,5 +88,1290 @@
       357,
       199
     ]
+  },
+  "heldenhaus": {
+    "kacheln": [
+      7,
+      6
+    ],
+    "anker": [
+      148,
+      281
+    ],
+    "ursprung": [
+      116,
+      73
+    ],
+    "groesse": [
+      448,
+      247
+    ]
+  },
+  "laden": {
+    "kacheln": [
+      5,
+      5
+    ],
+    "anker": [
+      109,
+      193
+    ],
+    "ursprung": [
+      109,
+      33
+    ],
+    "groesse": [
+      320,
+      187
+    ]
+  },
+  "laden_kaputt": {
+    "kacheln": [
+      5,
+      5
+    ],
+    "anker": [
+      99,
+      190
+    ],
+    "ursprung": [
+      99,
+      30
+    ],
+    "groesse": [
+      300,
+      182
+    ]
+  },
+  "auftragsbrett": {
+    "kacheln": [
+      5,
+      1
+    ],
+    "anker": [
+      140,
+      138
+    ],
+    "ursprung": [
+      12,
+      42
+    ],
+    "groesse": [
+      222,
+      132
+    ]
+  },
+  "laterne": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "anker": [
+      34,
+      78
+    ],
+    "ursprung": [
+      34,
+      46
+    ],
+    "groesse": [
+      129,
+      89
+    ]
+  },
+  "lagerfeuer": {
+    "kacheln": [
+      3,
+      3
+    ],
+    "anker": [
+      67,
+      97
+    ],
+    "ursprung": [
+      67,
+      1
+    ],
+    "groesse": [
+      131,
+      93
+    ]
+  },
+  "bauernhaus": {
+    "kacheln": [
+      6,
+      4
+    ],
+    "anker": [
+      151,
+      191
+    ],
+    "ursprung": [
+      87,
+      31
+    ],
+    "groesse": [
+      332,
+      183
+    ]
+  },
+  "scheune_holz": {
+    "kacheln": [
+      7,
+      5
+    ],
+    "anker": [
+      178,
+      235
+    ],
+    "ursprung": [
+      114,
+      43
+    ],
+    "groesse": [
+      345,
+      221
+    ]
+  },
+  "kapelle": {
+    "kacheln": [
+      4,
+      5
+    ],
+    "anker": [
+      98,
+      196
+    ],
+    "ursprung": [
+      130,
+      52
+    ],
+    "groesse": [
+      298,
+      179
+    ]
+  },
+  "jagdhuette": {
+    "kacheln": [
+      3,
+      3
+    ],
+    "anker": [
+      94,
+      136
+    ],
+    "ursprung": [
+      94,
+      40
+    ],
+    "groesse": [
+      244,
+      148
+    ]
+  },
+  "kiefer": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      69,
+      198
+    ],
+    "groesse": [
+      396,
+      266
+    ],
+    "datei": "deko/kiefer.png",
+    "deko": true,
+    "fest": true
+  },
+  "kiefer_klein": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      55,
+      120
+    ],
+    "groesse": [
+      264,
+      173
+    ],
+    "datei": "deko/kiefer_klein.png",
+    "deko": true,
+    "fest": true
+  },
+  "laubbaum": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      110,
+      117
+    ],
+    "groesse": [
+      335,
+      192
+    ],
+    "datei": "deko/laubbaum.png",
+    "deko": true,
+    "fest": true
+  },
+  "laubbaum_herbst": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      100,
+      113
+    ],
+    "groesse": [
+      310,
+      191
+    ],
+    "datei": "deko/laubbaum_herbst.png",
+    "deko": true,
+    "fest": true
+  },
+  "birke": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      52,
+      121
+    ],
+    "groesse": [
+      285,
+      183
+    ],
+    "datei": "deko/birke.png",
+    "deko": true,
+    "fest": true
+  },
+  "birke_klein": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      49,
+      87
+    ],
+    "groesse": [
+      223,
+      147
+    ],
+    "datei": "deko/birke_klein.png",
+    "deko": true,
+    "fest": true
+  },
+  "baum_kahl": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      78,
+      81
+    ],
+    "groesse": [
+      241,
+      151
+    ],
+    "datei": "deko/baum_kahl.png",
+    "deko": true,
+    "fest": true
+  },
+  "busch": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      41,
+      19
+    ],
+    "groesse": [
+      98,
+      60
+    ],
+    "datei": "deko/busch.png",
+    "deko": true,
+    "fest": false
+  },
+  "busch_herbst": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      37,
+      17
+    ],
+    "groesse": [
+      97,
+      55
+    ],
+    "datei": "deko/busch_herbst.png",
+    "deko": true,
+    "fest": false
+  },
+  "fels": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      23,
+      0
+    ],
+    "groesse": [
+      58,
+      34
+    ],
+    "datei": "deko/fels.png",
+    "deko": true,
+    "fest": true
+  },
+  "fels_gross": {
+    "kacheln": [
+      2,
+      2
+    ],
+    "ursprung": [
+      36,
+      -1
+    ],
+    "groesse": [
+      83,
+      51
+    ],
+    "datei": "deko/fels_gross.png",
+    "deko": true,
+    "fest": true
+  },
+  "baumstumpf": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      30,
+      0
+    ],
+    "groesse": [
+      52,
+      29
+    ],
+    "datei": "deko/baumstumpf.png",
+    "deko": true,
+    "fest": true
+  },
+  "totholz": {
+    "kacheln": [
+      2,
+      1
+    ],
+    "ursprung": [
+      23,
+      2
+    ],
+    "groesse": [
+      87,
+      49
+    ],
+    "datei": "deko/totholz.png",
+    "deko": true,
+    "fest": true
+  },
+  "grasbueschel": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      33,
+      15
+    ],
+    "groesse": [
+      85,
+      47
+    ],
+    "datei": "deko/grasbueschel.png",
+    "deko": true,
+    "fest": false
+  },
+  "blumen": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      23,
+      17
+    ],
+    "groesse": [
+      70,
+      48
+    ],
+    "datei": "deko/blumen.png",
+    "deko": true,
+    "fest": false
+  },
+  "blumen_rot": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      28,
+      10
+    ],
+    "groesse": [
+      68,
+      44
+    ],
+    "datei": "deko/blumen_rot.png",
+    "deko": true,
+    "fest": false
+  },
+  "zaun_x": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      8,
+      11
+    ],
+    "groesse": [
+      70,
+      49
+    ],
+    "datei": "deko/zaun_x.png",
+    "deko": true,
+    "fest": true
+  },
+  "zaun_y": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      36,
+      11
+    ],
+    "groesse": [
+      78,
+      49
+    ],
+    "datei": "deko/zaun_y.png",
+    "deko": true,
+    "fest": true
+  },
+  "zaun_kaputt_x": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      8,
+      11
+    ],
+    "groesse": [
+      58,
+      48
+    ],
+    "datei": "deko/zaun_kaputt_x.png",
+    "deko": true,
+    "fest": true
+  },
+  "zaun_kaputt_y": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      36,
+      11
+    ],
+    "groesse": [
+      78,
+      48
+    ],
+    "datei": "deko/zaun_kaputt_y.png",
+    "deko": true,
+    "fest": true
+  },
+  "palisade_x": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      20,
+      38
+    ],
+    "groesse": [
+      103,
+      73
+    ],
+    "datei": "deko/palisade_x.png",
+    "deko": true,
+    "fest": true
+  },
+  "palisade_y": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      25,
+      38
+    ],
+    "groesse": [
+      109,
+      73
+    ],
+    "datei": "deko/palisade_y.png",
+    "deko": true,
+    "fest": true
+  },
+  "sandsaecke": {
+    "kacheln": [
+      2,
+      1
+    ],
+    "ursprung": [
+      12,
+      -8
+    ],
+    "groesse": [
+      59,
+      32
+    ],
+    "datei": "deko/sandsaecke.png",
+    "deko": true,
+    "fest": true
+  },
+  "muellsaecke": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      32,
+      15
+    ],
+    "groesse": [
+      79,
+      54
+    ],
+    "datei": "deko/muellsaecke.png",
+    "deko": true,
+    "fest": true
+  },
+  "reifenstapel": {
+    "kacheln": [
+      2,
+      1
+    ],
+    "ursprung": [
+      7,
+      4
+    ],
+    "groesse": [
+      51,
+      46
+    ],
+    "datei": "deko/reifenstapel.png",
+    "deko": true,
+    "fest": true
+  },
+  "rostfass": {
+    "kacheln": [
+      2,
+      1
+    ],
+    "ursprung": [
+      6,
+      3
+    ],
+    "groesse": [
+      60,
+      43
+    ],
+    "datei": "deko/rostfass.png",
+    "deko": true,
+    "fest": true
+  },
+  "rostfass_liegend": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      23,
+      3
+    ],
+    "groesse": [
+      56,
+      33
+    ],
+    "datei": "deko/rostfass_liegend.png",
+    "deko": true,
+    "fest": true
+  },
+  "schrotthaufen": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      49,
+      3
+    ],
+    "groesse": [
+      69,
+      43
+    ],
+    "datei": "deko/schrotthaufen.png",
+    "deko": true,
+    "fest": true
+  },
+  "kaputte_kiste": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      23,
+      5
+    ],
+    "groesse": [
+      52,
+      31
+    ],
+    "datei": "deko/kaputte_kiste.png",
+    "deko": true,
+    "fest": true
+  },
+  "papiermuell": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      25,
+      -8
+    ],
+    "groesse": [
+      47,
+      17
+    ],
+    "datei": "deko/papiermuell.png",
+    "deko": true,
+    "fest": false
+  },
+  "wegweiser": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      31,
+      31
+    ],
+    "groesse": [
+      125,
+      75
+    ],
+    "datei": "deko/wegweiser.png",
+    "deko": true,
+    "fest": true
+  },
+  "autowrack": {
+    "kacheln": [
+      3,
+      2
+    ],
+    "ursprung": [
+      67,
+      27
+    ],
+    "groesse": [
+      198,
+      113
+    ],
+    "datei": "deko/autowrack.png",
+    "deko": true,
+    "fest": true
+  },
+  "brunnen": {
+    "kacheln": [
+      2,
+      2
+    ],
+    "ursprung": [
+      55,
+      36
+    ],
+    "groesse": [
+      163,
+      102
+    ],
+    "datei": "deko/brunnen.png",
+    "deko": true,
+    "fest": true
+  },
+  "wasserturm": {
+    "kacheln": [
+      2,
+      3
+    ],
+    "ursprung": [
+      65,
+      73
+    ],
+    "groesse": [
+      230,
+      149
+    ],
+    "datei": "deko/wasserturm.png",
+    "deko": true,
+    "fest": true
+  },
+  "wachturm": {
+    "kacheln": [
+      2,
+      3
+    ],
+    "ursprung": [
+      74,
+      83
+    ],
+    "groesse": [
+      260,
+      170
+    ],
+    "datei": "deko/wachturm.png",
+    "deko": true,
+    "fest": true
+  },
+  "zelt_sanitaet": {
+    "kacheln": [
+      3,
+      4
+    ],
+    "ursprung": [
+      95,
+      -8
+    ],
+    "groesse": [
+      159,
+      93
+    ],
+    "datei": "deko/zelt_sanitaet.png",
+    "deko": true,
+    "fest": true
+  },
+  "werkbank": {
+    "kacheln": [
+      2,
+      1
+    ],
+    "ursprung": [
+      29,
+      16
+    ],
+    "groesse": [
+      100,
+      60
+    ],
+    "datei": "deko/werkbank.png",
+    "deko": true,
+    "fest": true
+  },
+  "heuballen": {
+    "kacheln": [
+      2,
+      2
+    ],
+    "ursprung": [
+      52,
+      4
+    ],
+    "groesse": [
+      117,
+      53
+    ],
+    "datei": "deko/heuballen.png",
+    "deko": true,
+    "fest": true
+  },
+  "karren": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      35,
+      13
+    ],
+    "groesse": [
+      114,
+      71
+    ],
+    "datei": "deko/karren.png",
+    "deko": true,
+    "fest": true
+  },
+  "gemuesebeet": {
+    "kacheln": [
+      3,
+      2
+    ],
+    "ursprung": [
+      46,
+      -2
+    ],
+    "groesse": [
+      139,
+      69
+    ],
+    "datei": "deko/gemuesebeet.png",
+    "deko": true,
+    "fest": true
+  },
+  "waescheleine": {
+    "kacheln": [
+      3,
+      1
+    ],
+    "ursprung": [
+      13,
+      22
+    ],
+    "groesse": [
+      135,
+      83
+    ],
+    "datei": "deko/waescheleine.png",
+    "deko": true,
+    "fest": true
+  },
+  "brennfass": {
+    "kacheln": [
+      2,
+      1
+    ],
+    "ursprung": [
+      17,
+      19
+    ],
+    "groesse": [
+      79,
+      65
+    ],
+    "datei": "deko/brennfass.png",
+    "deko": true,
+    "fest": true
+  },
+  "barrikade": {
+    "kacheln": [
+      2,
+      2
+    ],
+    "ursprung": [
+      48,
+      10
+    ],
+    "groesse": [
+      125,
+      70
+    ],
+    "datei": "deko/barrikade.png",
+    "deko": true,
+    "fest": true
+  },
+  "graeber": {
+    "kacheln": [
+      3,
+      2
+    ],
+    "ursprung": [
+      33,
+      4
+    ],
+    "groesse": [
+      129,
+      69
+    ],
+    "datei": "deko/graeber.png",
+    "deko": true,
+    "fest": true
+  },
+  "plumpsklo": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      42,
+      47
+    ],
+    "groesse": [
+      146,
+      92
+    ],
+    "datei": "deko/plumpsklo.png",
+    "deko": true,
+    "fest": true
+  },
+  "kistenstapel": {
+    "kacheln": [
+      2,
+      2
+    ],
+    "ursprung": [
+      39,
+      13
+    ],
+    "groesse": [
+      106,
+      68
+    ],
+    "datei": "deko/kistenstapel.png",
+    "deko": true,
+    "fest": true
+  },
+  "generator": {
+    "kacheln": [
+      2,
+      1
+    ],
+    "ursprung": [
+      30,
+      16
+    ],
+    "groesse": [
+      95,
+      65
+    ],
+    "datei": "deko/generator.png",
+    "deko": true,
+    "fest": true
+  },
+  "feldmauer_x": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      24,
+      8
+    ],
+    "groesse": [
+      64,
+      39
+    ],
+    "datei": "deko/feldmauer_x.png",
+    "deko": true,
+    "fest": true
+  },
+  "feldmauer_y": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      24,
+      8
+    ],
+    "groesse": [
+      64,
+      39
+    ],
+    "datei": "deko/feldmauer_y.png",
+    "deko": true,
+    "fest": true
+  },
+  "felswand_x": {
+    "kacheln": [
+      2,
+      1
+    ],
+    "ursprung": [
+      16,
+      28
+    ],
+    "groesse": [
+      113,
+      72
+    ],
+    "datei": "deko/felswand_x.png",
+    "deko": true,
+    "fest": true
+  },
+  "felswand_y": {
+    "kacheln": [
+      1,
+      2
+    ],
+    "ursprung": [
+      49,
+      32
+    ],
+    "groesse": [
+      121,
+      77
+    ],
+    "datei": "deko/felswand_y.png",
+    "deko": true,
+    "fest": true
+  },
+  "felsbrocken": {
+    "kacheln": [
+      2,
+      2
+    ],
+    "ursprung": [
+      50,
+      12
+    ],
+    "groesse": [
+      119,
+      66
+    ],
+    "datei": "deko/felsbrocken.png",
+    "deko": true,
+    "fest": true
+  },
+  "schilf": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      28,
+      18
+    ],
+    "groesse": [
+      86,
+      55
+    ],
+    "datei": "deko/schilf.png",
+    "deko": true,
+    "fest": false
+  },
+  "seerosen": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      27,
+      0
+    ],
+    "groesse": [
+      47,
+      28
+    ],
+    "datei": "deko/seerosen.png",
+    "deko": true,
+    "fest": false
+  },
+  "steg": {
+    "kacheln": [
+      2,
+      1
+    ],
+    "ursprung": [
+      33,
+      5
+    ],
+    "groesse": [
+      104,
+      55
+    ],
+    "datei": "deko/steg.png",
+    "deko": true,
+    "fest": false
+  },
+  "ruderboot": {
+    "kacheln": [
+      2,
+      1
+    ],
+    "ursprung": [
+      18,
+      0
+    ],
+    "groesse": [
+      76,
+      46
+    ],
+    "datei": "deko/ruderboot.png",
+    "deko": true,
+    "fest": false
+  },
+  "bruecke": {
+    "kacheln": [
+      4,
+      4
+    ],
+    "ursprung": [
+      115,
+      11
+    ],
+    "groesse": [
+      254,
+      136
+    ],
+    "datei": "deko/bruecke.png",
+    "deko": true,
+    "fest": false
+  },
+  "vogelscheuche": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      27,
+      27
+    ],
+    "groesse": [
+      95,
+      62
+    ],
+    "datei": "deko/vogelscheuche.png",
+    "deko": true,
+    "fest": true
+  },
+  "bienenstoecke": {
+    "kacheln": [
+      2,
+      1
+    ],
+    "ursprung": [
+      17,
+      9
+    ],
+    "groesse": [
+      86,
+      53
+    ],
+    "datei": "deko/bienenstoecke.png",
+    "deko": true,
+    "fest": true
+  },
+  "huehnerstall": {
+    "kacheln": [
+      1,
+      2
+    ],
+    "ursprung": [
+      47,
+      25
+    ],
+    "groesse": [
+      114,
+      75
+    ],
+    "datei": "deko/huehnerstall.png",
+    "deko": true,
+    "fest": true
+  },
+  "pilze": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      19,
+      -3
+    ],
+    "groesse": [
+      45,
+      23
+    ],
+    "datei": "deko/pilze.png",
+    "deko": true,
+    "fest": false
+  },
+  "laubhaufen": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      29,
+      3
+    ],
+    "groesse": [
+      60,
+      33
+    ],
+    "datei": "deko/laubhaufen.png",
+    "deko": true,
+    "fest": false
+  },
+  "wegkreuz": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      19,
+      35
+    ],
+    "groesse": [
+      100,
+      70
+    ],
+    "datei": "deko/wegkreuz.png",
+    "deko": true,
+    "fest": true
+  },
+  "holzhaufen": {
+    "kacheln": [
+      2,
+      2
+    ],
+    "ursprung": [
+      47,
+      0
+    ],
+    "groesse": [
+      104,
+      58
+    ],
+    "datei": "deko/holzhaufen.png",
+    "deko": true,
+    "fest": true
+  },
+  "steinhaufen": {
+    "kacheln": [
+      1,
+      1
+    ],
+    "ursprung": [
+      23,
+      1
+    ],
+    "groesse": [
+      60,
+      32
+    ],
+    "datei": "deko/steinhaufen.png",
+    "deko": true,
+    "fest": true
   }
 }

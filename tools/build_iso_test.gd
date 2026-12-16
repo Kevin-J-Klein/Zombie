@@ -7,20 +7,46 @@ extends SceneTree
 ##
 ## Ergebnis:
 ## - art/haeuser_iso/boden_iso.tres   TileSet: isometrisch, 64x32, Raute "Diamond Down"
-##     Quelle 0 = boden.png (4x Gras, 2x Erde), Quelle 1 = boden_uebergang.png (14 Übergänge)
-##     Terrain-Set 0 "Ecken abgleichen": 0 Gras, 1 Erde -> im Editor mit dem Terrain-Pinsel malen
-## - scenes/test/iso_test.tscn        Boden bemalt (Wiese, Erdweg), 5 Häuser, Spieler, Zombie
+##     Quelle 0 = boden.png (4x Gras, 2x Erde, 2x Wasser), Quelle 1 = boden_uebergang.png (Gras/Erde),
+##     Quelle 2 = boden_ufer.png (Gras/Wasser)
+##     Terrain-Set 0 "Ecken abgleichen": 0 Gras, 1 Erde, 2 Wasser -> im Editor mit dem Terrain-Pinsel malen
+## - scenes/test/iso_test.tscn        Boden bemalt (Wiese, Erdweg), 5 Häuser, die Basis (Heldenhaus, Laden,
+##                                     Auftragsbrett, 2 Laternen, Lagerfeuer auf einem Erdhof), Zaun drumherum,
+##                                     Bäume/Büsche/Steine/Gras und Müll verteilt, Spieler, Zombie.
+##                                     Dazu Landschaft: Bach mit Brücke, Teich mit Steg und Boot, Felsgrat im
+##                                     Norden, Weiler östlich vom Bach (Bauernhaus, Scheune, Kapelle, Felder),
+##                                     Jagdhütte am Teich. Wasser blockiert (eigene Kollision "Wasser").
 
 const OUT := "res://art/haeuser_iso/"
 const SZENE := "res://scenes/test/iso_test.tscn"
-const KARTE := 44                        # Kacheln pro Seite
+const KARTE := 60                        # Kacheln pro Seite
+const TEICH := Vector2(47, 45)           # Teichmitte (Kachelecken)
+const TEICH_R := 4.6
 const ECKEN := [TileSet.CELL_NEIGHBOR_TOP_CORNER, TileSet.CELL_NEIGHBOR_RIGHT_CORNER,
 	TileSet.CELL_NEIGHBOR_BOTTOM_CORNER, TileSet.CELL_NEIGHBOR_LEFT_CORNER]
 const REIHE1 := ["holzhuette", "backsteinhaus", "scheune"]
 const REIHE2 := ["vorstadthaus", "ruine"]
+## Basis (Hub): wie BASIS_PLAN in tools/make_iso_houses.py, verschoben um BASIS_OFF
+const BASIS := [["heldenhaus", 4, 1], ["laden", 13, 6], ["auftragsbrett", 5, 10], ["laterne", 4, 10],
+	["laterne", 10, 10], ["lagerfeuer", 10, 7]]
+const BASIS_OFF := Vector2i(4, 22)
+## Kram in und um die Basis (Kacheln relativ zu BASIS_OFF; Zaun läuft bei x 2/18 und y 0/13)
+const BASIS_DEKO := [
+	["wasserturm", 16, 1], ["brunnen", 13, 2], ["kistenstapel", 11, 1], ["generator", 11, 4],
+	["waescheleine", 13, 5], ["gemuesebeet", 5, 7], ["werkbank", 3, 8], ["brennfass", 13, 11],
+	["wachturm", 0, 13], ["wachturm", 19, 12], ["barrikade", 3, 15], ["barrikade", 13, 15],
+	["zelt_sanitaet", 20, 2], ["heuballen", 20, 7], ["karren", 23, 8], ["plumpsklo", 20, 10],
+	["graeber", -2, 4]]
 
 
 var fertig := false
+var wasser := {}                         # Rasterecken mit Wasser
+var unter_bruecke := {}                  # Kacheln unter der Brücke (dort kein Wasser-Hindernis)
+
+
+## x-Lage des Bachs in Zeile y (schlängelt sich von Nord nach Süd)
+func bach_x(y: float) -> int:
+	return 34 + int(round(1.6 * sin(y / 7.0) + 0.8 * sin(y / 3.1)))
 
 
 ## Erst im ersten Frame bauen: dann sind die Autoloads (Fade, G ...) da, die iso_test.gd braucht
@@ -58,14 +84,17 @@ func tileset() -> TileSet:
 	ts.add_terrain(0)
 	ts.set_terrain_name(0, 1, "Erde")
 	ts.set_terrain_color(0, 1, Color("#57363a"))
+	ts.add_terrain(0)
+	ts.set_terrain_name(0, 2, "Wasser")
+	ts.set_terrain_color(0, 2, Color("#22464e"))
 
 	var boden := TileSetAtlasSource.new()
 	boden.texture = load(OUT + "boden.png")
 	boden.texture_region_size = Vector2i(64, 32)
-	for i in 6:
+	for i in 8:
 		boden.create_tile(Vector2i(i, 0))
-		var erde := 1 if i >= 4 else 0
-		_terrain(boden.get_tile_data(Vector2i(i, 0), 0), [erde, erde, erde, erde])
+		var art := 2 if i >= 6 else (1 if i >= 4 else 0)
+		_terrain(boden.get_tile_data(Vector2i(i, 0), 0), [art, art, art, art])
 	ts.add_source(boden, 0)
 
 	var ueb := TileSetAtlasSource.new()
@@ -76,17 +105,30 @@ func tileset() -> TileSet:
 		ueb.create_tile(k)
 		_terrain(ueb.get_tile_data(k, 0), [i & 1, (i >> 1) & 1, (i >> 2) & 1, (i >> 3) & 1])
 	ts.add_source(ueb, 1)
+
+	var ufer := TileSetAtlasSource.new()
+	ufer.texture = load(OUT + "boden_ufer.png")
+	ufer.texture_region_size = Vector2i(64, 32)
+	for i in range(1, 15):
+		var k := Vector2i(i % 4, i / 4)
+		ufer.create_tile(k)
+		_terrain(ufer.get_tile_data(k, 0), [(i & 1) * 2, ((i >> 1) & 1) * 2, ((i >> 2) & 1) * 2, ((i >> 3) & 1) * 2])
+	ts.add_source(ufer, 2)
 	return ts
 
 
 ## Ecken in der Reihenfolge oben, rechts, unten, links (1 = Erde)
 func _terrain(td: TileData, ecken: Array) -> void:
 	td.terrain_set = 0
-	var summe := 0
+	var gezaehlt := {}
 	for i in 4:
 		td.set_terrain_peering_bit(ECKEN[i], ecken[i])
-		summe += ecken[i]
-	td.terrain = 1 if summe >= 2 else 0
+		gezaehlt[ecken[i]] = gezaehlt.get(ecken[i], 0) + 1
+	var mitte := 0
+	for t: int in gezaehlt:
+		if t != 0 and gezaehlt[t] >= 2:
+			mitte = t
+	td.terrain = mitte
 
 
 func baue_szene(ts: TileSet) -> Node2D:
@@ -123,13 +165,29 @@ func baue_szene(ts: TileSet) -> Node2D:
 		plaetze[n] = Vector2i(tx, weg + 3)
 		tx += int(infos[n]["kacheln"][0]) + 2
 
+	_berechne_wasser()
 	_male_boden(boden, weg)
 
 	for n: String in plaetze:
 		welt.add_child(_haus(boden, n, infos[n], plaetze[n]))
+	var zaehler := {}
+	for b: Array in BASIS:
+		var n: String = b[0]
+		zaehler[n] = zaehler.get(n, 0) + 1
+		var h := _haus(boden, n, infos[n], BASIS_OFF + Vector2i(b[1], b[2]))
+		if zaehler[n] > 1:
+			h.name = h.name + str(zaehler[n])
+		h.add_to_group("iso_basis", true)
+		if n == "laden":
+			_ausbaustufe(h, infos[n], infos["laden_kaputt"], "laden_kaputt")
+		welt.add_child(h)
+
+	var weiler := _weiler(welt, boden, infos, weg)
+	_wasser_kollision(wurzel, boden)
+	_verteile_deko(welt, boden, infos, plaetze, weg, weiler)
 
 	var spieler := _figur("Spieler", "res://art/test_aufloesung/32/spieler.png")
-	spieler.position = _ecke(boden, Vector2i(x0 + 4, weg + 1))
+	spieler.position = _ecke(boden, BASIS_OFF + Vector2i(8, 12))   # vor dem Auftragsbrett
 	var kamera := Camera2D.new()
 	kamera.name = "Kamera"
 	kamera.zoom = Vector2(2, 2)
@@ -148,6 +206,29 @@ func _ecke(boden: TileMapLayer, k: Vector2i) -> Vector2:
 	return boden.map_to_local(k) - Vector2(0, 16)
 
 
+## Wasser-Ecken: Bach (2 Kacheln breit) und Teich
+func _berechne_wasser() -> void:
+	wasser.clear()
+	for y in range(-1, KARTE + 2):
+		var cx := bach_x(y)
+		for x in range(cx, cx + 3):
+			wasser[Vector2i(x, y)] = true
+	for y in range(int(TEICH.y - TEICH_R - 1), int(TEICH.y + TEICH_R + 2)):
+		for x in range(int(TEICH.x - TEICH_R - 2), int(TEICH.x + TEICH_R + 3)):
+			var d := Vector2((x - TEICH.x) / 1.25, y - TEICH.y).length()
+			if d <= TEICH_R + 0.5 * sin(x * 1.7 + y):
+				wasser[Vector2i(x, y)] = true
+
+
+## Anzahl Wasser-Ecken einer Kachel (0..4)
+func wasser_ecken(k: Vector2i) -> int:
+	var n := 0
+	for e in [k, k + Vector2i(1, 0), k + Vector2i(1, 1), k + Vector2i(0, 1)]:
+		if wasser.has(e):
+			n += 1
+	return n
+
+
 func _male_boden(boden: TileMapLayer, weg: int) -> void:
 	var rnd := RandomNumberGenerator.new()
 	rnd.seed = 11
@@ -160,12 +241,45 @@ func _male_boden(boden: TileMapLayer, weg: int) -> void:
 			erde[Vector2i(x, weg - 1)] = true
 		if rnd.randf() < 0.35:
 			erde[Vector2i(x, weg + 3)] = true
+	# Erdhof der Basis und ein Pfad vom Weg dorthin
+	var rb := RandomNumberGenerator.new()
+	rb.seed = 5
+	for x in range(3, 18):
+		for y in range(1, 13):
+			erde[BASIS_OFF + Vector2i(x, y)] = true
+		for y in [0, 13]:
+			if rb.randf() < 0.5:
+				erde[BASIS_OFF + Vector2i(x, y)] = true
+	for y in range(weg, BASIS_OFF.y + 2):
+		for x in [BASIS_OFF.x + 8, BASIS_OFF.x + 9, BASIS_OFF.x + 10]:
+			erde[Vector2i(x, y)] = true
 	# Erdfleck vor dem Scheunentor
 	for x in range(19, 25):
 		erde[Vector2i(x, weg - 1)] = true
+	# Weiler: Wege vom Hauptweg zum Bauernhaus, zur Scheune und zur Kapelle, Hof dazwischen
+	for x in range(39, 52):
+		for y in range(weg + 3, weg + 6):
+			erde[Vector2i(x, y)] = true
+	for y in range(weg + 5, weg + 18):
+		for x in [52, 53]:
+			erde[Vector2i(x, y)] = true
+	for y in range(weg + 5, int(TEICH.y) - 4):                 # Pfad vom Hof hinunter zum Teich
+		var px := 49 + int(round(sin(y / 2.5)))
+		erde[Vector2i(px, y)] = true
+		erde[Vector2i(px + 1, y)] = true
 	for y in KARTE:
 		for x in KARTE:
 			var e := [Vector2i(x, y), Vector2i(x + 1, y), Vector2i(x + 1, y + 1), Vector2i(x, y + 1)]
+			var w := 0
+			for j in 4:
+				if wasser.has(e[j]):
+					w |= 1 << j
+			if w == 15:
+				boden.set_cell(Vector2i(x, y), 0, Vector2i(rnd.randi_range(6, 7), 0))
+				continue
+			if w != 0:                       # Ufer: Erd-Ecken zählen hier als Gras
+				boden.set_cell(Vector2i(x, y), 2, Vector2i(w % 4, w / 4))
+				continue
 			var i := 0
 			for j in 4:
 				if erde.has(e[j]):
@@ -188,17 +302,26 @@ func _haus(boden: TileMapLayer, name: String, info: Dictionary, platz: Vector2i)
 	var haus := StaticBody2D.new()
 	haus.name = name.capitalize().replace(" ", "")
 	haus.position = mitte
-	haus.add_to_group("iso_haus", true)
+	var deko: bool = info.get("deko", false)
+	haus.add_to_group("iso_deko" if deko else "iso_haus", true)
 	var bild := Sprite2D.new()
 	bild.name = "Bild"
-	bild.texture = load(OUT + name + ".png")
+	bild.texture = load(OUT + info.get("datei", name + ".png"))
 	bild.centered = false
 	bild.position = oben - mitte - Vector2(float(info["ursprung"][0]), float(info["ursprung"][1]))
 	haus.add_child(bild)
-	# Kollision: Grundstück, etwas eingerückt (ein Viertel Kachel), damit man nah heran kann
+	if deko and not info.get("fest", true):
+		return haus                                 # Gras, Blumen, Papier: man läuft einfach darüber
 	var form := CollisionPolygon2D.new()
 	form.name = "Grundflaeche"
-	var ein := 0.25
+	if name.begins_with("zaun") or name.begins_with("palisade"):
+		# Zaun: schmaler Streifen entlang der Kachelmitte, über die ganze Kachel -> Stücke schliessen dicht
+		var r := Vector2(16, 8) if name.ends_with("_x") else Vector2(-16, 8)
+		form.polygon = PackedVector2Array([-r + Vector2(0, -4), r + Vector2(0, -4), r + Vector2(0, 4), -r + Vector2(0, 4)])
+		haus.add_child(form)
+		return haus
+	# Kollision: Grundstück, etwas eingerückt, damit man nah heran kann (Bäume, Steine: nur der Kern)
+	var ein := 0.3 if deko else 0.25
 	var pts := PackedVector2Array()
 	for p in [oben + Vector2(0, 16) * ein * 2, rechts + Vector2(-32, 0) * ein * 2,
 			unten + Vector2(0, -16) * ein * 2, links + Vector2(32, 0) * ein * 2]:
@@ -206,6 +329,234 @@ func _haus(boden: TileMapLayer, name: String, info: Dictionary, platz: Vector2i)
 	form.polygon = pts
 	haus.add_child(form)
 	return haus
+
+
+## Natur, Zäune und Müll verteilen: Zaun um die Basis, Waldrand an der Kartengrenze, Bäume, Büsche,
+## Steine und Gras auf freien Wiesenkacheln, Müll bei den alten Häusern und am Weg.
+func _verteile_deko(welt: Node2D, boden: TileMapLayer, infos: Dictionary, plaetze: Dictionary, weg: int,
+		belegt_vorher: Dictionary = {}) -> void:
+	var belegt := belegt_vorher.duplicate()
+	for y in range(-1, KARTE + 1):                       # Wasser und Ufer frei halten
+		for x in range(-1, KARTE + 1):
+			if wasser_ecken(Vector2i(x, y)) > 0:
+				belegt[Vector2i(x, y)] = true
+	var sperre := func(a: Vector2i, b: Vector2i) -> void:
+		for y in range(a.y, b.y):
+			for x in range(a.x, b.x):
+				belegt[Vector2i(x, y)] = true
+	for n: String in plaetze:
+		var k := Vector2i(int(infos[n]["kacheln"][0]), int(infos[n]["kacheln"][1]))
+		sperre.call(plaetze[n] - Vector2i.ONE, plaetze[n] + k + Vector2i.ONE)
+	sperre.call(Vector2i(0, weg - 1), Vector2i(KARTE, weg + 4))                       # Weg
+	sperre.call(BASIS_OFF + Vector2i(8, -10), BASIS_OFF + Vector2i(11, 1))            # Pfad zur Basis
+	sperre.call(BASIS_OFF + Vector2i(2, 0), BASIS_OFF + Vector2i(19, 14))             # Basis
+	sperre.call(BASIS_OFF + Vector2i(6, 14), BASIS_OFF + Vector2i(13, 16))            # vor dem Tor
+
+	var zaehler := {}
+	var setze := func(name: String, k: Vector2i) -> void:
+		zaehler[name] = zaehler.get(name, 0) + 1
+		var h := _haus(boden, name, infos[name], k)
+		h.name = h.name + str(zaehler[name])
+		welt.add_child(h)
+
+	# Zaun um die Basis: hinten und links Palisade, vorne und rechts Holzzaun, Lücken für Pfad und Tor
+	var x0 := BASIS_OFF.x + 2
+	var x1 := BASIS_OFF.x + 18
+	var y0 := BASIS_OFF.y
+	var y1 := BASIS_OFF.y + 13
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = 21
+	for x in range(x0, x1 + 1):
+		var tor := x >= BASIS_OFF.x + 8 and x <= BASIS_OFF.x + 10
+		if not tor:
+			setze.call("palisade_x", Vector2i(x, y0))
+			setze.call("zaun_kaputt_x" if rnd.randf() < 0.15 else "zaun_x", Vector2i(x, y1))
+	for y in range(y0 + 1, y1):
+		setze.call("palisade_y", Vector2i(x0, y))
+		setze.call("zaun_kaputt_y" if rnd.randf() < 0.15 else "zaun_y", Vector2i(x1, y))
+	# Lagerkram nach Plan, danach für die Natur sperren
+	for b: Array in BASIS_DEKO:
+		var k: Vector2i = BASIS_OFF + Vector2i(b[1], b[2])
+		var g := Vector2i(int(infos[b[0]]["kacheln"][0]), int(infos[b[0]]["kacheln"][1]))
+		setze.call(b[0], k)
+		sperre.call(k - Vector2i.ONE, k + g + Vector2i.ONE)
+	setze.call("sandsaecke", BASIS_OFF + Vector2i(6, 14))
+	setze.call("sandsaecke", BASIS_OFF + Vector2i(11, 14))
+	setze.call("wegweiser", BASIS_OFF + Vector2i(11, -1))
+
+	# Müll und Wracks an festen Stellen bei den alten Häusern und am Weg
+	var muell := [["autowrack", Vector2i(31, weg + 4)], ["schrotthaufen", Vector2i(16, weg + 9)],
+		["muellsaecke", Vector2i(5, weg + 4)], ["reifenstapel", Vector2i(27, weg - 2)],
+		["rostfass", Vector2i(4, weg - 2)], ["rostfass_liegend", Vector2i(17, weg + 4)],
+		["kaputte_kiste", Vector2i(13, weg + 5)], ["papiermuell", Vector2i(11, weg + 4)],
+		["papiermuell", Vector2i(24, weg + 4)], ["muellsaecke", Vector2i(36, weg - 2)]]
+	for m: Array in muell:
+		# Wunschplatz; ist er belegt, den nächsten freien Platz in der Nähe nehmen
+		var g := Vector2i(int(infos[m[0]]["kacheln"][0]), int(infos[m[0]]["kacheln"][1]))
+		for r in range(0, 4):
+			var gefunden := false
+			for dy in range(-r, r + 1):
+				for dx in range(-r, r + 1):
+					var k: Vector2i = m[1] + Vector2i(dx, dy)
+					var frei := true
+					for yy in range(k.y, k.y + g.y):
+						for xx in range(k.x, k.x + g.x):
+							frei = frei and not belegt.has(Vector2i(xx, yy))
+					if frei and not gefunden:
+						setze.call(m[0], k)
+						sperre.call(k - Vector2i.ONE, k + g + Vector2i.ONE)
+						gefunden = true
+			if gefunden:
+				break
+
+	# Natur: am Kartenrand dichter Wald, sonst locker verteilt. Bäume halten Abstand zueinander.
+	var baeume := ["kiefer", "kiefer", "kiefer_klein", "laubbaum", "laubbaum_herbst", "laubbaum", "birke", "birke_klein", "baum_kahl"]
+	var klein := ["busch", "busch", "busch_herbst", "fels", "fels_gross", "baumstumpf", "totholz"]
+	var bodendeko := ["grasbueschel", "grasbueschel", "grasbueschel", "blumen", "blumen_rot"]
+	for y in KARTE:
+		for x in KARTE:
+			var k := Vector2i(x, y)
+			if belegt.has(k):
+				continue
+			var rand := mini(mini(x, y), mini(KARTE - 1 - x, KARTE - 1 - y))
+			var p := rnd.randf()
+			var baum_chance := 0.34 if rand < 3 else (0.12 if rand < 6 else 0.04)
+			if p < baum_chance:
+				setze.call(baeume[rnd.randi() % baeume.size()], k)
+				sperre.call(k - Vector2i.ONE, k + Vector2i(2, 2))
+			elif p < baum_chance + 0.05:
+				var n: String = klein[rnd.randi() % klein.size()]
+				var g := Vector2i(int(infos[n]["kacheln"][0]), int(infos[n]["kacheln"][1]))
+				var frei := true
+				for yy in range(k.y, k.y + g.y):
+					for xx in range(k.x, k.x + g.x):
+						frei = frei and not belegt.has(Vector2i(xx, yy))
+				if frei:
+					setze.call(n, k)
+					sperre.call(k, k + g)
+			elif p < baum_chance + 0.14:
+				setze.call(bodendeko[rnd.randi() % bodendeko.size()], k)
+				belegt[k] = true
+
+
+## Weiler östlich vom Bach, Felsgrat im Norden, Brücke, Teich mit Steg und Boot, Felder mit Mauern.
+## Gibt die belegten Kacheln zurück, damit die Natur-Verteilung dort nichts hinstellt.
+func _weiler(welt: Node2D, boden: TileMapLayer, infos: Dictionary, weg: int) -> Dictionary:
+	var belegt := {}
+	var zaehler := {}
+	var groesse := func(n: String) -> Vector2i:
+		return Vector2i(int(infos[n]["kacheln"][0]), int(infos[n]["kacheln"][1]))
+	var setze := func(n: String, k: Vector2i, rand: int = 1) -> void:
+		zaehler[n] = zaehler.get(n, 0) + 1
+		var h := _haus(boden, n, infos[n], k)
+		if zaehler[n] > 1:
+			h.name = h.name + str(zaehler[n])
+		if not infos[n].get("deko", false):
+			h.add_to_group("iso_weiler", true)
+		welt.add_child(h)
+		var g: Vector2i = groesse.call(n)
+		for y in range(k.y - rand, k.y + g.y + rand):
+			for x in range(k.x - rand, k.x + g.x + rand):
+				belegt[Vector2i(x, y)] = true
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = 77
+
+	# Brücke über den Bach, wo der Weg ihn kreuzt
+	var bx := bach_x(weg + 1) - 1
+	setze.call("bruecke", Vector2i(bx, weg), 0)
+	for y in range(weg, weg + 4):
+		for x in range(bx, bx + 4):
+			unter_bruecke[Vector2i(x, y)] = true
+	setze.call("wegkreuz", Vector2i(bx + 5, weg - 2))
+
+	# Häuser des Weilers
+	setze.call("bauernhaus", Vector2i(39, weg + 6))
+	setze.call("huehnerstall", Vector2i(37, weg + 7))
+	setze.call("scheune_holz", Vector2i(44, weg - 6))
+	setze.call("kapelle", Vector2i(54, weg + 6))
+	setze.call("jagdhuette", Vector2i(52, int(TEICH.y) + 3))
+	setze.call("holzhaufen", Vector2i(56, int(TEICH.y) + 3))
+
+	# Felder mit Trockenmauer, Vogelscheuche, Bienen
+	var f0 := Vector2i(38, weg + 14)
+	for fy in 3:
+		for fx in 3:
+			setze.call("gemuesebeet", f0 + Vector2i(fx * 3, fy * 2 + 1), 0)
+	for x in range(f0.x - 1, f0.x + 10):
+		if x != f0.x + 4:
+			setze.call("feldmauer_x", Vector2i(x, f0.y), 0)
+		setze.call("feldmauer_x", Vector2i(x, f0.y + 8), 0)
+	for y in range(f0.y + 1, f0.y + 8):
+		setze.call("feldmauer_y", Vector2i(f0.x - 1, y), 0)
+		setze.call("feldmauer_y", Vector2i(f0.x + 9, y), 0)
+	setze.call("vogelscheuche", f0 + Vector2i(4, 4), 0)
+	setze.call("bienenstoecke", f0 + Vector2i(11, 2))
+	setze.call("heuballen", Vector2i(52, weg - 4))
+
+	# Teich: Steg, Boot, Schilf am Ufer, Seerosen
+	var tc := Vector2i(int(TEICH.x), int(TEICH.y))
+	setze.call("steg", tc + Vector2i(-7, 0), 0)
+	setze.call("ruderboot", tc + Vector2i(-4, 1), 0)
+	for i in 14:
+		var a := rnd.randf() * TAU
+		var k := Vector2i(int(TEICH.x + cos(a) * (TEICH_R + 0.6) * 1.25), int(TEICH.y + sin(a) * (TEICH_R + 0.6)))
+		if not belegt.has(k):
+			setze.call("schilf", k, 0)
+	for i in 5:
+		var k := tc + Vector2i(rnd.randi_range(-3, 3), rnd.randi_range(-3, 2))
+		if not belegt.has(k) and wasser_ecken(k) == 4:
+			setze.call("seerosen", k, 0)
+	# Schilf und Steine am Bach
+	for y in range(0, KARTE, 3):
+		if abs(y - weg - 1) < 4:
+			continue
+		var k := Vector2i(bach_x(y) - 1 + (y % 2) * 3, y)
+		if not belegt.has(k):
+			setze.call("schilf" if rnd.randf() < 0.7 else "steinhaufen", k, 0)
+
+	# Felsgrat im Norden (hinter dem alten Dorf), mit Lücke wo der Bach herauskommt
+	var x := 0
+	while x < KARTE - 1:
+		if abs(x - bach_x(1)) > 2:
+			setze.call("felswand_x", Vector2i(x, 1), 0)
+			if rnd.randf() < 0.3:
+				setze.call("felsbrocken", Vector2i(x, 3), 0)
+		x += 2
+	for y in range(3, weg - 2, 2):
+		setze.call("felswand_y", Vector2i(0, y), 0)
+	return belegt
+
+
+## Wasser ist ein Hindernis: eine Raute pro Kachel mit mindestens 3 Wasser-Ecken (nicht unter der Brücke)
+func _wasser_kollision(wurzel: Node2D, boden: TileMapLayer) -> void:
+	var body := StaticBody2D.new()
+	body.name = "Wasser"
+	wurzel.add_child(body)
+	for y in range(-1, KARTE + 1):
+		for x in range(-1, KARTE + 1):
+			var k := Vector2i(x, y)
+			if wasser_ecken(k) < 3 or unter_bruecke.has(k):
+				continue
+			var m := boden.map_to_local(k)
+			var form := CollisionPolygon2D.new()
+			form.polygon = PackedVector2Array([m + Vector2(0, -16), m + Vector2(32, 0), m + Vector2(0, 16), m + Vector2(-32, 0)])
+			body.add_child(form)
+
+
+## Gebäude mit Ausbaustufe: startet als Ruine (BildKaputt), "Bild" ist die ausgebaute Version.
+## Beide Bilder haben dasselbe Grundstück; iso_test.gd schaltet beim Ausbauen um.
+func _ausbaustufe(h: StaticBody2D, info: Dictionary, info_kaputt: Dictionary, name_kaputt: String) -> void:
+	var bild: Sprite2D = h.get_node("Bild")
+	var ecke_oben := bild.position + Vector2(float(info["ursprung"][0]), float(info["ursprung"][1]))
+	var k := Sprite2D.new()
+	k.name = "BildKaputt"
+	k.texture = load(OUT + name_kaputt + ".png")
+	k.centered = false
+	k.position = ecke_oben - Vector2(float(info_kaputt["ursprung"][0]), float(info_kaputt["ursprung"][1]))
+	h.add_child(k)
+	bild.visible = false
+	h.set_meta("stufe", 0)
+	h.add_to_group("iso_ausbau", true)
 
 
 func _figur(name: String, pfad: String) -> CharacterBody2D:
