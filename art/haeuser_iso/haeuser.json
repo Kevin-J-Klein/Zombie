@@ -1,0 +1,92 @@
+{
+  "holzhuette": {
+    "kacheln": [
+      5,
+      4
+    ],
+    "anker": [
+      133,
+      203
+    ],
+    "ursprung": [
+      101,
+      59
+    ],
+    "groesse": [
+      325,
+      198
+    ]
+  },
+  "backsteinhaus": {
+    "kacheln": [
+      5,
+      5
+    ],
+    "anker": [
+      143,
+      246
+    ],
+    "ursprung": [
+      143,
+      86
+    ],
+    "groesse": [
+      424,
+      246
+    ]
+  },
+  "scheune": {
+    "kacheln": [
+      7,
+      5
+    ],
+    "anker": [
+      193,
+      238
+    ],
+    "ursprung": [
+      129,
+      46
+    ],
+    "groesse": [
+      400,
+      222
+    ]
+  },
+  "vorstadthaus": {
+    "kacheln": [
+      6,
+      4
+    ],
+    "anker": [
+      182,
+      200
+    ],
+    "ursprung": [
+      118,
+      40
+    ],
+    "groesse": [
+      331,
+      200
+    ]
+  },
+  "ruine": {
+    "kacheln": [
+      5,
+      5
+    ],
+    "anker": [
+      120,
+      218
+    ],
+    "ursprung": [
+      120,
+      58
+    ],
+    "groesse": [
+      357,
+      199
+    ]
+  }
+}

@@ -402,8 +402,8 @@ func run_village() -> void:
 	check(village.size == Vector2i(36, 24), "Dorf-Karte 36x24 geladen")
 	check(village.spots.size() == 4 and village.tags.size() == 4 and village.zombies.size() == 6,
 		"Dorf-Szene: 4 Orte, 4 Schilder, 6 Kulissen-Zombies")
-	check(village.entities.has_node("Haus") and village.entities.has_node("Laden") and village.floor_map.tile_set.get_terrains_count(0) == 3,
-		"Haus und Laden stehen im Dorf, Boden-Tileset hat 3 Terrains")
+	check(village.entities.has_node("Haus") and village.entities.has_node("Laden") and village.floor_map.tile_set.get_terrains_count(0) == 4,
+		"Haus und Laden stehen im Dorf, Boden-Tileset hat 4 Terrains (Gras, Pflaster, Asphalt, Erde)")
 	var kanten: TileMapLayer = village.get_node_or_null("Kanten")
 	check(kanten != null and kanten.get_used_cells().size() > 0 and kanten.tile_set == village.floor_map.tile_set,
 		"Bordsteine liegen auf der Ebene Kanten (gleiches Tileset wie der Boden)")
@@ -497,27 +497,31 @@ func _scenes_in(dir: String) -> Array[String]:
 	return out
 
 
-# ------------------------------------------------------------------ Testgelaende (Aufloesungs-Vergleich)
+# ------------------------------------------------------------------ Iso-Testgelaende (64x32-Kacheln, Haeuser)
 
 func run_testgelaende() -> void:
 	check("testgelaende" in HubData.dest_ids() and Save.dest_playable("testgelaende"),
 		"Testgelände im Navi (Entwicklungsversion) und befahrbar")
-	var t: AufloesungTest = load(HubData.DESTINATIONS["testgelaende"]["scene"]).instantiate()
+	var t: IsoTest = load(HubData.DESTINATIONS["testgelaende"]["scene"]).instantiate()
 	add_child(t)
 	await wait(0.2)
-	var ok := true
-	for i in AufloesungTest.SIZES.size():
-		t.set_size_index(i)
-		var n: int = AufloesungTest.SIZES[i]
-		ok = ok and t.kacheln.get_width() == 4 * n and t.kacheln.get_height() == n
-		ok = ok and t.player_spr.texture.get_height() == n and t.zombie_spr.texture.get_height() == n
-		ok = ok and is_equal_approx(t.camera.zoom.x * n, AufloesungTest.SCREEN_PX_PER_TILE)
-	check(ok, "Testgelände: 16/24/32 laden, Mensch = 1 Kachel hoch, gleich viel Karte sichtbar")
-	check(not t.walkable(Vector2(0.5, 0.5)) and t.walkable(Vector2(5, 6)) and t.walkable(Vector2(9.5, 4.5)),
-		"Testgelände: Wände blockieren, Durchgang offen")
-	var start := t.zombie_tile.distance_to(t.player_tile)
+	var ts := t.boden.tile_set
+	check(ts.tile_shape == TileSet.TILE_SHAPE_ISOMETRIC and ts.tile_size == Vector2i(64, 32)
+		and ts.get_terrain_set_mode(0) == TileSet.TERRAIN_MODE_MATCH_CORNERS and ts.get_terrains_count(0) == 2,
+		"Iso-Testgelände: Kacheln isometrisch 64x32, Terrain Gras/Erde mit Ecken-Abgleich")
+	check(t.boden.get_used_cells().size() > 1000 and t.haeuser().size() == 5,
+		"Iso-Testgelände: Boden bemalt und 5 Häuser platziert")
+	var start := t.zombie.position.distance_to(t.spieler.position)
 	await wait(1.0)
-	check(t.zombie_tile.distance_to(t.player_tile) < start, "Testgelände: Zombie läuft zum Spieler")
+	check(t.zombie.position.distance_to(t.spieler.position) < start, "Iso-Testgelände: Zombie läuft zum Spieler")
+	# Ein Haus blockiert: Spieler in Richtung Hausmitte schieben, er bleibt draussen
+	var haus: Node2D = t.haeuser()[0]
+	t.spieler.position = haus.position + Vector2(0, 90)
+	for i in 30:
+		t.spieler.velocity = (haus.position - t.spieler.position).normalized() * 300.0
+		t.spieler.move_and_slide()
+		await get_tree().physics_frame
+	check(t.spieler.position.distance_to(haus.position) > 10.0, "Iso-Testgelände: Häuser blockieren")
 	t.queue_free()
 	await get_tree().process_frame
 

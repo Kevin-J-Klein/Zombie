@@ -1,0 +1,43 @@
+[gd_scene format=4]
+
+[ext_resource type="TileSet" path="res://art/kacheln.tres" id="1_wjl4t"]
+[ext_resource type="Texture2D" path="res://art/asset_pack/Objects/Windows/Window_19_gray.png" id="2_jc5fc"]
+[ext_resource type="Texture2D" path="res://art/asset_pack/Objects/Buildings/Door_4_Metal.png" id="3_qbo0y"]
+[ext_resource type="Texture2D" path="res://art/asset_pack/Objects/Buildings/Awning_blue_3.png" id="4_odmrc"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_yeid4"]
+size = Vector2(108, 88)
+
+[node name="handelsstand" type="Node2D" unique_id=1573694287]
+
+[node name="Mauern_und_Dach" type="TileMapLayer" parent="." unique_id=1276444759]
+position = Vector2(-56, -96)
+tile_map_data = PackedByteArray("AAAAAAAACAAFAAAAAAABAAAACAAGAAAAAAACAAAACAAGAAAAAAADAAAACAAGAAAAAAAEAAAACAAGAAAAAAAFAAAACAAGAAAAAAAGAAAACAAIAAAAAAAAAAEACAAFAAEAAAABAAEACAAGAAEAAAACAAEACAAGAAEAAAADAAEACAAGAAEAAAAEAAEACAAGAAEAAAAFAAEACAAGAAEAAAAGAAEACAAIAAEAAAAAAAIACAAFAAIAAAABAAIACAAGAAIAAAACAAIACAAGAAIAAAADAAIACAAGAAIAAAAEAAIACAAGAAIAAAAFAAIACAAGAAIAAAAGAAIACAAIAAIAAAAAAAMACAAEAAMAAAABAAMACAAGAAMAAAACAAMACAAIAAMAAAADAAMACAAFAAMAAAAEAAMACAAGAAMAAAAFAAMACAAIAAMAAAAGAAMACAAJAAMAAAAAAAQACAAEAAQAAAABAAQACAAGAAQAAAACAAQACAAIAAQAAAADAAQACAAFAAQAAAAEAAQACAAGAAQAAAAFAAQACAAIAAQAAAAGAAQACAAJAAQAAAAAAAUACAAEAAUAAAABAAUACAAGAAUAAAACAAUACAAIAAUAAAADAAUACAAFAAUAAAAEAAUACAAGAAUAAAAFAAUACAAIAAUAAAAGAAUACAAJAAUAAAA=")
+tile_set = ExtResource("1_wjl4t")
+
+[node name="Fenster_links" type="Sprite2D" parent="." unique_id=1128558859]
+position = Vector2(-46, -31)
+texture = ExtResource("2_jc5fc")
+centered = false
+
+[node name="Fenster_rechts" type="Sprite2D" parent="." unique_id=1171060728]
+position = Vector2(33, -31)
+texture = ExtResource("2_jc5fc")
+centered = false
+
+[node name="Tuer" type="Sprite2D" parent="." unique_id=1933141479]
+position = Vector2(-8, -29)
+texture = ExtResource("3_qbo0y")
+centered = false
+
+[node name="Markise" type="Sprite2D" parent="." unique_id=2049354095]
+position = Vector2(-32, -46)
+texture = ExtResource("4_odmrc")
+centered = false
+
+[node name="Solid" type="StaticBody2D" parent="." unique_id=2049687963]
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Solid" unique_id=1548679073]
+position = Vector2(0, -44)
+shape = SubResource("RectangleShape2D_yeid4")

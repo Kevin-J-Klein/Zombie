@@ -71,9 +71,9 @@ const DESTINATIONS := {
 		"mission": "Noch im Bau", "unlock": {"dest": "tankstelle", "round": 15}, "pos": Vector2(0.50, 0.66)},
 	"militaerbasis": {"name": "Militärbasis", "scene": "", "skulls": 4, "bonus": 3.0, "areas": 7,
 		"mission": "Noch im Bau", "unlock": {"dest": "spital", "escapes": 1}, "pos": Vector2(0.80, 0.84)},
-	# Nur in der Entwicklungsversion sichtbar (debug): Vergleich der Rastergroessen 16 / 24 / 32
-	"testgelaende": {"name": "Testgelände", "scene": "res://scenes/test/aufloesung_test.tscn", "skulls": 0, "bonus": 0.0,
-		"areas": 1, "mission": "Auflösung vergleichen\n(nur Entwicklungsversion)", "unlock": {}, "pos": Vector2(0.26, 0.10),
+	# Nur in der Entwicklungsversion sichtbar (debug): isometrische Grafik testen (64x32-Kacheln, Häuser)
+	"testgelaende": {"name": "Iso-Testgelände", "scene": "res://scenes/test/iso_test.tscn", "skulls": 0, "bonus": 0.0,
+		"areas": 1, "mission": "Isometrische Häuser testen\n(nur Entwicklungsversion)", "unlock": {}, "pos": Vector2(0.26, 0.10),
 		"debug": true},
 }
 ## Strassen auf der Navi-Karte ("dorf" ist der Startpunkt)

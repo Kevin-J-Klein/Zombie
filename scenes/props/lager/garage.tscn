@@ -1,0 +1,42 @@
+[gd_scene format=4]
+
+[ext_resource type="TileSet" path="res://art/kacheln.tres" id="1_ojt3a"]
+[ext_resource type="Texture2D" path="res://art/asset_pack/Objects/Buildings/Door_5_Rusty_Metal.png" id="2_mjxin"]
+[ext_resource type="Texture2D" path="res://art/asset_pack/Objects/Windows/Window_3_wood.png" id="3_dtr8k"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ml1ki"]
+size = Vector2(92, 88)
+
+[node name="garage" type="Node2D" unique_id=626938513]
+
+[node name="Mauern_und_Dach" type="TileMapLayer" parent="." unique_id=1466205291]
+position = Vector2(-48, -96)
+tile_map_data = PackedByteArray("AAAAAAAABQAIAAAAAAABAAAABQAJAAAAAAACAAAABQAJAAAAAAADAAAABQAJAAAAAAAEAAAABQAJAAAAAAAFAAAABQAKAAAAAAAAAAEABQAIAAIAAAABAAEABQAJAAIAAAACAAEABQAJAAIAAAADAAEABQAJAAIAAAAEAAEABQAJAAIAAAAFAAEABQAKAAIAAAAAAAIABQAIAAQAAAABAAIABQAJAAQAAAACAAIABQAJAAQAAAADAAIABQAJAAQAAAAEAAIABQAJAAQAAAAFAAIABQAKAAQAAAAAAAMABwAEAAMAAAABAAMABwAGAAMAAAACAAMABwAIAAMAAAADAAMABwAFAAMAAAAEAAMABwAGAAMAAAAFAAMABwAJAAMAAAAAAAQABwAEAAQAAAABAAQABwAGAAQAAAACAAQABwAIAAQAAAADAAQABwAFAAQAAAAEAAQABwAGAAQAAAAFAAQABwAJAAQAAAAAAAUABwAEAAUAAAABAAUABwAGAAUAAAACAAUABwAIAAUAAAADAAUABwAFAAUAAAAEAAUABwAGAAUAAAAFAAUABwAJAAUAAAA=")
+tile_set = ExtResource("1_ojt3a")
+
+[node name="Tor_links" type="Sprite2D" parent="." unique_id=1233678908]
+position = Vector2(-16, -29)
+texture = ExtResource("2_mjxin")
+centered = false
+
+[node name="Tor_rechts" type="Sprite2D" parent="." unique_id=871723921]
+position = Vector2(0, -29)
+texture = ExtResource("2_mjxin")
+centered = false
+
+[node name="Fenster_links" type="Sprite2D" parent="." unique_id=1430229975]
+position = Vector2(-38, -31)
+texture = ExtResource("3_dtr8k")
+centered = false
+
+[node name="Fenster_rechts" type="Sprite2D" parent="." unique_id=989484121]
+position = Vector2(25, -31)
+texture = ExtResource("3_dtr8k")
+centered = false
+
+[node name="Solid" type="StaticBody2D" parent="." unique_id=144439637]
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Solid" unique_id=1236002504]
+position = Vector2(0, -44)
+shape = SubResource("RectangleShape2D_ml1ki")

@@ -1,0 +1,72 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://art/asset_pack/Character/Main/Idle/Character_down_idle-Sheet6.png" id="1_hra48"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_lpyea"]
+atlas = ExtResource("1_hra48")
+region = Rect2(0, 0, 13, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_kpmy4"]
+atlas = ExtResource("1_hra48")
+region = Rect2(13, 0, 13, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_8qlcx"]
+atlas = ExtResource("1_hra48")
+region = Rect2(26, 0, 13, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_vgqap"]
+atlas = ExtResource("1_hra48")
+region = Rect2(39, 0, 13, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_yhyy7"]
+atlas = ExtResource("1_hra48")
+region = Rect2(52, 0, 13, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_fstic"]
+atlas = ExtResource("1_hra48")
+region = Rect2(65, 0, 13, 16)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_qvvvp"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_lpyea")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_kpmy4")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_8qlcx")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_vgqap")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_yhyy7")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_fstic")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 5.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hqf4m"]
+size = Vector2(8, 5)
+
+[node name="ueberlebender" type="Node2D" unique_id=1287124037]
+
+[node name="Koerper" type="AnimatedSprite2D" parent="." unique_id=1796106540]
+sprite_frames = SubResource("SpriteFrames_qvvvp")
+animation = &"idle"
+autoplay = "idle"
+centered = false
+offset = Vector2(-7, -16)
+
+[node name="Solid" type="StaticBody2D" parent="." unique_id=937988669]
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Solid" unique_id=1966045841]
+position = Vector2(0, -2.5)
+shape = SubResource("RectangleShape2D_hqf4m")

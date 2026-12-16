@@ -1,0 +1,59 @@
+[gd_scene format=4]
+
+[ext_resource type="TileSet" path="res://art/kacheln.tres" id="1_rxplp"]
+[ext_resource type="Texture2D" path="res://art/asset_pack/Objects/Buildings/Roof-hole_1_Gray.png" id="2_0a480"]
+[ext_resource type="Texture2D" path="res://art/asset_pack/Objects/Buildings/Air-vent_3.png" id="3_hf7nv"]
+[ext_resource type="Texture2D" path="res://art/asset_pack/Objects/Windows/Window_9_gray.png" id="4_cdnwh"]
+[ext_resource type="Texture2D" path="res://art/asset_pack/Objects/Buildings/Door_2_Ajar_Beige.png" id="5_sf3mt"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_cl1xn"]
+size = Vector2(156, 88)
+
+[node name="haus_grau" type="Node2D" unique_id=1845528730]
+
+[node name="Mauern_und_Dach" type="TileMapLayer" parent="." unique_id=1065100251]
+position = Vector2(-80, -96)
+tile_map_data = PackedByteArray("AAAAAAAABQAAAAAAAAABAAAABQABAAAAAAACAAAABQABAAAAAAADAAAABQABAAAAAAAEAAAABQABAAAAAAAFAAAABQABAAAAAAAGAAAABQABAAAAAAAHAAAABQABAAAAAAAIAAAABQABAAAAAAAJAAAABQACAAAAAAAAAAEABQAAAAIAAAABAAEABQABAAIAAAACAAEABQABAAIAAAADAAEABQABAAIAAAAEAAEABQABAAIAAAAFAAEABQABAAIAAAAGAAEABQABAAIAAAAHAAEABQABAAIAAAAIAAEABQABAAIAAAAJAAEABQACAAIAAAAAAAIABQAAAAQAAAABAAIABQABAAQAAAACAAIABQABAAQAAAADAAIABQABAAQAAAAEAAIABQABAAQAAAAFAAIABQABAAQAAAAGAAIABQABAAQAAAAHAAIABQABAAQAAAAIAAIABQABAAQAAAAJAAIABQACAAQAAAAAAAMACAAEAAMAAAABAAMACAAGAAMAAAACAAMACAAIAAMAAAADAAMACAAFAAMAAAAEAAMACAAGAAMAAAAFAAMACAAIAAMAAAAGAAMACAAFAAMAAAAHAAMACAAGAAMAAAAIAAMACAAIAAMAAAAJAAMACAAJAAMAAAAAAAQACAAEAAQAAAABAAQACAAGAAQAAAACAAQACAAIAAQAAAADAAQACAAFAAQAAAAEAAQACAAGAAQAAAAFAAQACAAIAAQAAAAGAAQACAAFAAQAAAAHAAQACAAGAAQAAAAIAAQACAAIAAQAAAAJAAQACAAJAAQAAAAAAAUACAAEAAUAAAABAAUACAAGAAUAAAACAAUACAAIAAUAAAADAAUACAAFAAUAAAAEAAUACAAGAAUAAAAFAAUACAAIAAUAAAAGAAUACAAFAAUAAAAHAAUACAAGAAUAAAAIAAUACAAIAAUAAAAJAAUACAAJAAUAAAA=")
+tile_set = ExtResource("1_rxplp")
+
+[node name="Dachloch" type="Sprite2D" parent="." unique_id=17955892]
+position = Vector2(-52, -78)
+texture = ExtResource("2_0a480")
+centered = false
+
+[node name="Lueftung" type="Sprite2D" parent="." unique_id=853540380]
+position = Vector2(38, -86)
+texture = ExtResource("3_hf7nv")
+centered = false
+
+[node name="Fenster_links_12" type="Sprite2D" parent="." unique_id=67191148]
+position = Vector2(-68, -31)
+texture = ExtResource("4_cdnwh")
+centered = false
+
+[node name="Fenster_links_38" type="Sprite2D" parent="." unique_id=156654093]
+position = Vector2(-42, -31)
+texture = ExtResource("4_cdnwh")
+centered = false
+
+[node name="Fenster_rechts_109" type="Sprite2D" parent="." unique_id=1792380100]
+position = Vector2(29, -31)
+texture = ExtResource("4_cdnwh")
+centered = false
+
+[node name="Fenster_rechts_135" type="Sprite2D" parent="." unique_id=776577515]
+position = Vector2(55, -31)
+texture = ExtResource("4_cdnwh")
+centered = false
+
+[node name="Tuer" type="Sprite2D" parent="." unique_id=634879983]
+position = Vector2(-8, -31)
+texture = ExtResource("5_sf3mt")
+centered = false
+
+[node name="Solid" type="StaticBody2D" parent="." unique_id=1975381593]
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Solid" unique_id=41270374]
+position = Vector2(0, -44)
+shape = SubResource("RectangleShape2D_cl1xn")
