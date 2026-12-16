@@ -25,6 +25,9 @@ Ausgabe (art/haeuser_iso/):
 - boden_uebergang.png Gras-Erde-Uebergaenge, alle 16 Eckkombinationen als 4x4-Raster
                       (Index = oben + 2*rechts + 4*unten + 8*links; 1 = Ecke ist Erde)
 - vorschau.png        alles auf dem 64x32-Raster, mit Spielfigur und Zombies (2x vergroessert)
+- spiel/              Spielobjekte: Wandstuecke, kaufbare Tueren (zu/offen), Barrikaden-Fenster mit
+                      0..5 Brettern, Pickups (Funkteil, Munition, Sofort-Kill, Doppelte Punkte, Bombe)
+                      und schatten_pickup.png; je in _x und _y (Wandrichtung), eine Kachel lang
 
 Massstab: nach dem Skalieren (MASSSTAB) ist 1 Einheit = 1 px Hoehe; eine Bodenkachel ist 16x16
 Einheiten (= 64x32 px Raute), ein Stockwerk rund 40 px. Tueren sind rund 28 px hoch.
@@ -83,6 +86,10 @@ RAMPEN = {
     "stroh": [(54, 40, 24), (88, 66, 36), (124, 96, 52), (156, 124, 70), (184, 152, 92)],
     "schilf": [(52, 56, 26), (82, 90, 36), (116, 120, 50), (150, 148, 66), (180, 172, 90)],
     "pilz": [(70, 20, 18), (118, 36, 26), (162, 58, 38), (198, 90, 58), (226, 150, 110)],
+    "gelb_warn": [(110, 84, 20), (170, 130, 30), (214, 170, 44), (238, 204, 80), (250, 226, 130)],
+    "gold": [(90, 60, 16), (150, 104, 28), (204, 152, 46), (236, 196, 90), (252, 230, 150)],
+    "fass_rot": [(60, 16, 14), (104, 28, 22), (150, 44, 32), (186, 70, 46), (214, 106, 70)],
+    "platine": [(18, 40, 26), (28, 64, 40), (40, 92, 56), (64, 124, 76), (104, 160, 104)],
     "heu": [(92, 70, 30), (140, 108, 46), (182, 146, 64), (214, 180, 90), (236, 210, 128)],
     "erde_haufen": [(46, 28, 22), (74, 46, 32), (104, 68, 46), (132, 90, 60), (156, 112, 76)],
     "plane": [(34, 38, 26), (54, 60, 38), (78, 84, 50), (102, 106, 64), (128, 130, 82)],
@@ -578,7 +585,8 @@ def rendere(haus):
 
     # Schlagschatten auf dem Boden
     bs = (~getroffen) & im_schatten
-    farbe[bs] = SCHATTEN
+    if not getattr(haus, "ohne_schatten", False):
+        farbe[bs] = SCHATTEN
 
     bild = farbe.reshape(H, W, 4)
     g = getroffen.reshape(H, W)
@@ -1155,6 +1163,24 @@ def sh_stroh(P, Nrm, st, lok, seed):
     return farbe
 
 
+def sh_warnstreifen(P, Nrm, st, lok, seed):
+    """Gelb-schwarze Warnstreifen (schraeg)."""
+    u, v = _uv(P, Nrm)
+    streifen = _modo(u + v, 3) < 1.5
+    farbe = _rampe("gelb_warn", st)
+    farbe[streifen] = _rampe("dunkel", np.full(streifen.sum(), 1))
+    return farbe
+
+
+def sh_tuerbretter(P, Nrm, st, lok, seed):
+    """Tuerblatt aus senkrechten Brettern."""
+    u, v = _uv(P, Nrm)
+    idx = st - (_modo(u, 2.2) < 0.6).astype(int)
+    h = _hash(np.floor(u / 2.2), seed)
+    idx += (h > 0.7).astype(int) - (h < 0.2).astype(int)
+    return _rampe("brett", idx)
+
+
 def sh_fass(rampe):
     def f(P, Nrm, st, lok, seed):
         u, v = _uv(P, Nrm)
@@ -1218,6 +1244,11 @@ SHADER = {
     "brett": sh_bretter("brett"),
     "brett_neu": sh_bretter("brett_neu"),
     "heu": sh_heu,
+    "gold": sh_einfach("gold"),
+    "fass_rot_band": sh_fass("fass_rot"),
+    "platine": sh_einfach("platine"),
+    "warnstreifen": sh_warnstreifen,
+    "tuerbretter": sh_tuerbretter,
     "stroh": sh_stroh,
     "fels": sh_fels,
     "feldstein": sh_feldstein,
@@ -2742,6 +2773,187 @@ DEKO3 = [(lambda: feldmauer("feldmauer_x"), True), (lambda: spiegel_xy(feldmauer
          (pilze, False), (laubhaufen, False), (wegkreuz, True), (holzhaufen, True), (steinhaufen, True)]
 
 
+# ---------------------------------------------------------------- Spielobjekte: Waende, Tueren, Barrikaden, Pickups
+# Waende/Tueren/Fenster sind eine Kachel lang (entlang x, Variante _y gespiegelt) und passen aneinander.
+# Alles liegt in art/haeuser_iso/spiel/.
+
+WAND_H = 24.0                    # Wandhoehe (Modell-Einheiten, x1.4 = ~34 px)
+
+
+def _wandstueck(h, x0, x1, z0=0.0, z1=WAND_H, mat="bretter_senk"):
+    h.box(x0, -1.2, z0, x1, 1.2, z1, mat)
+
+
+def _wandrahmen(h):
+    """Pfosten am Anfang und Rahmenbalken oben (gemeinsam fuer Wand, Tuer, Fenster)."""
+    L = ZAUN_L
+    h.box(-0.9, -1.5, 0, 0.9, 1.5, WAND_H + 0.6, "holz", oben="holz")
+    h.box(-0.2, -1.6, WAND_H - 1.5, L + 0.2, 1.6, WAND_H + 0.5, "holz")
+    h.box(-0.2, -1.6, 0, L + 0.2, 1.6, 1.2, "stein", oben="stein")
+
+
+def wand(name="wand"):
+    """Gerade Bretterwand, eine Kachel."""
+    h = Haus(name, ZAUN_L, 3, seed=110)
+    _wandstueck(h, 0, ZAUN_L, 1.2, WAND_H - 1.5)
+    _wandrahmen(h)
+    return h
+
+
+def tuer(name="tuer", offen=False):
+    """Kaufbare Tuer in der Wand: Bretter-Tuerblatt mit Z-Strebe, Kette und Vorhaengeschloss.
+    offen=True: das Blatt ist nach vorne aufgeschwungen, der Durchgang ist frei."""
+    h = Haus(name, ZAUN_L, 3, seed=111)
+    L = ZAUN_L
+    t0, t1, th = 1.6, L - 1.4, 18.5
+    _wandstueck(h, 0, t0, 1.2, WAND_H - 1.5)
+    _wandstueck(h, t1, L, 1.2, WAND_H - 1.5)
+    _wandstueck(h, t0, t1, th + 1.2, WAND_H - 1.5)
+    _wandrahmen(h)
+    h.box(t0 - 0.6, -1.5, 1.2, t0, 1.5, th + 1.2, "holz")             # Zarge
+    h.box(t1, -1.5, 1.2, t1 + 0.6, 1.5, th + 1.2, "holz")
+    h.box(t0 - 0.6, -1.5, th + 1.2, t1 + 0.6, 1.5, th + 2.2, "holz")
+    if not offen:
+        h.box(t0, -0.5, 1.2, t1, 0.5, th + 1.2, "tuerbretter")
+        for z in (4, th - 2.5):                                        # Querriegel vorne
+            h.box(t0 + 0.3, 0.5, z, t1 - 0.3, 1.1, z + 1.4, "holz")
+        h.add(hexa([(t0 + 0.6, 0.5, 5.4), (t0 + 2.0, 0.5, 5.4), (t1 - 0.4, 0.5, th - 2.5), (t1 - 1.8, 0.5, th - 2.5),
+                    (t0 + 0.6, 1.1, 5.4), (t0 + 2.0, 1.1, 5.4), (t1 - 0.4, 1.1, th - 2.5), (t1 - 1.8, 1.1, th - 2.5)],
+                   "holz", "holz"))
+        mx = (t0 + t1) / 2
+        for i in range(5):                                             # Kette quer ueber die Tuer
+            x = t0 + 0.6 + i * (t1 - t0 - 1.2) / 4
+            h.add(Kugel((x, 1.4, 11 - abs(x - mx) * 0.25), 0.45, "blech"))
+        h.box(mx - 0.9, 1.1, 8.6, mx + 0.9, 1.9, 10.6, "gold")         # Vorhaengeschloss
+    else:
+        # Blatt um die linke Angel nach vorne (+y) gedreht
+        h.box(t0, 0.4, 1.2, t0 + 1.0, 0.4 + (t1 - t0), th + 1.2, "tuerbretter")
+        for z in (4, th - 2.5):
+            h.box(t0 + 1.0, 0.7, z, t0 + 1.6, 0.4 + (t1 - t0) - 0.3, z + 1.4, "holz")
+        h.box(t0 + 1.6, 4.5, 0, t0 + 2.2, 5.1, 0.5, "blech")            # Kette liegt am Boden
+    return h
+
+
+# Bretter einer Barrikade: (Mitte x, Hoehe z, Neigung) - in der Reihenfolge, in der sie angenagelt werden
+BRETTER = [(5.7, 7.5, 0.0), (5.7, 14.5, 0.08), (5.7, 11.0, -0.35), (5.7, 9.5, 0.4), (5.7, 16.5, -0.12)]
+
+
+def fenster(name="fenster", bretter=5):
+    """Fenster in der Wand (Barrikade): dunkle Oeffnung im Rahmen, 0..5 Bretter quer davor genagelt."""
+    h = Haus(name, ZAUN_L, 3, seed=112)
+    L = ZAUN_L
+    f0, f1, fz0, fz1 = 2.0, L - 1.8, 6.0, 18.0
+    _wandstueck(h, 0, L, 1.2, WAND_H - 1.5)
+    _wandrahmen(h)
+    h.deko(f0, -1.4, fz0, f1, 1.4, fz1, "offen")
+    h.box(f0 - 0.8, -1.5, fz0 - 1.0, f1 + 0.8, 1.9, fz0, "holz")       # Fensterbank
+    h.box(f0 - 0.8, -1.5, fz1, f1 + 0.8, 1.6, fz1 + 0.9, "holz")
+    h.box(f0 - 0.8, -1.5, fz0, f0, 1.6, fz1, "holz")
+    h.box(f1, -1.5, fz0, f1 + 0.8, 1.6, fz1, "holz")
+    for i, (mx, z, neig) in enumerate(BRETTER[:bretter]):
+        halb = (f1 - f0) / 2 + 1.6
+        dz = math.tan(neig) * halb
+        y0 = 1.6 + i * 0.15
+        e = [(mx - halb, y0, z - dz - 1.1), (mx + halb, y0, z + dz - 1.1), (mx + halb, y0 + 0.8, z + dz - 1.1),
+             (mx - halb, y0 + 0.8, z - dz - 1.1), (mx - halb, y0, z - dz + 1.1), (mx + halb, y0, z + dz + 1.1),
+             (mx + halb, y0 + 0.8, z + dz + 1.1), (mx - halb, y0 + 0.8, z - dz + 1.1)]
+        h.add(hexa(e, "brett" if i % 2 else "brett_neu", "brett"))
+        for sx in (-1, 1):                                             # Naegel
+            h.box(mx + sx * (halb - 0.9) - 0.25, y0 + 0.8, z + sx * dz * 0.85 - 0.25,
+                  mx + sx * (halb - 0.9) + 0.25, y0 + 1.0, z + sx * dz * 0.85 + 0.25, "blech")
+    if bretter < 5:                                                    # abgerissene Bretter liegen am Boden
+        rnd = np.random.default_rng(112)
+        for j in range(5 - bretter):
+            x, y = rnd.uniform(0.5, L - 5.5), rnd.uniform(3, 7)
+            a = rnd.uniform(-0.9, 0.9)
+            dx, dy = math.cos(a) * 5.5, math.sin(a) * 5.5
+            qx, qy = -math.sin(a) * 0.8, math.cos(a) * 0.8
+            z = 0.7 * (j % 2)
+            e = [(x, y, z), (x + dx, y + dy, z), (x + dx + qx, y + dy + qy, z), (x + qx, y + qy, z)]
+            h.add(hexa(e + [(p[0], p[1], p[2] + 0.7) for p in e], "brett", "brett"))
+    return h
+
+
+def _pickup(name, seed):
+    h = Haus(name, 6, 6, seed=seed)
+    h.ohne_schatten = True                     # schwebt - der Schatten kommt im Spiel als eigenes Oval darunter
+    h.skala = 1.7                              # gut lesbar, etwa so gross wie eine halbe Figur
+    return h
+
+
+def pickup_funkteil():
+    """Quest-Teil: altes Funkgeraet mit Antenne, Drehknoepfen und gruenem Licht."""
+    h = _pickup("pickup_funkteil", 120)
+    h.box(-3, -2, 0, 3, 2, 4.5, "blech")
+    h.box(-2.6, 1.9, 0.8, 0.6, 2.2, 3.8, "platine")
+    for z in (1.6, 3.0):
+        h.add(Kugel((1.9, 2.2, z), 0.55, "dunkel"))
+    h.box(1.4, 1.9, 0.6, 2.4, 2.3, 1.0, "licht")
+    balken(h, (-2, 0, 4.5), (-2.6, -0.4, 11), 0.3, 0.2, "dunkel")
+    h.add(Kugel((-2.6, -0.4, 11.2), 0.5, "rot"))
+    return h
+
+
+def pickup_munition():
+    """Max. Munition: gruene Munitionskiste mit Warnstreifen, Patronen obendrauf."""
+    h = _pickup("pickup_munition", 121)
+    h.box(-3.5, -2.2, 0, 3.5, 2.2, 4.5, "munition")
+    h.box(-3.6, -2.3, 3.4, 3.6, 2.3, 4.0, "warnstreifen")
+    h.box(-1.2, -0.5, 4.5, 1.2, 0.5, 5.2, "dunkel")
+    for i in range(4):
+        zylinder(h, -1.8 + i * 1.2, 1.2, 0.42, 4.5, 6.6, "gold", n=6)
+        h.add(Kugel((-1.8 + i * 1.2, 1.2, 6.7), 0.4, "kupfer" if False else "fass_rost"))
+    return h
+
+
+def pickup_sofort_kill():
+    """Sofort-Kill: Baseballschlaeger mit Naegeln, liegt schraeg."""
+    h = _pickup("pickup_sofort_kill", 122)
+    a0, a1 = np.array([-5.0, -2.5, 0.6]), np.array([5.0, 2.5, 1.6])
+    balken(h, tuple(a0), tuple(a1), 0.45, 1.15, "brett_neu")
+    d = (a1 - a0) / np.linalg.norm(a1 - a0)
+    q = np.array([-d[1], d[0], 0])
+    for t in (0.55, 0.7, 0.85):
+        p = a0 + (a1 - a0) * t
+        for sq in (-1, 1):
+            balken(h, tuple(p + np.array([0, 0, 0.6])), tuple(p + q * sq * 1.6 + np.array([0, 0, 1.8])),
+                   0.16, 0.1, "blech")
+        balken(h, tuple(p), tuple(p + np.array([0, 0, 2.6])), 0.16, 0.1, "blech")
+    balken(h, tuple(a0 - d * 0.3), tuple(a0 + d * 2.2), 0.6, 0.55, "dunkel")      # Griffband
+    return h
+
+
+def pickup_doppelte_punkte():
+    """Doppelte Punkte: zwei Muenzstapel aus Gold."""
+    h = _pickup("pickup_doppelte_punkte", 123)
+    for (x, y, n) in ((-1.6, 0, 5), (1.8, 0.6, 3)):
+        for i in range(n):
+            zylinder(h, x + (i % 2) * 0.25, y, 1.9, i * 1.05, i * 1.05 + 0.9, "gold", n=10)
+    zylinder(h, 0.3, -2.4, 1.9, 0, 0.9, "gold", n=10)
+    return h
+
+
+def pickup_bombe():
+    """Bombe: rotes Sprengstoff-Fass mit Warnstreifen und Zuendschnur."""
+    h = _pickup("pickup_bombe", 124)
+    fass(h, 0, 0, r=2.8, hoehe=7.5, mat="fass_rot_band")
+    zylinder(h, 0, 0, 2.95, 3.2, 4.4, "warnstreifen", n=8)
+    balken(h, (0.8, 0.4, 7.5), (2.0, 1.2, 9.8), 0.25, 0.2, "dunkel")
+    h.add(Kugel((2.1, 1.25, 10.0), 0.55, "licht"))
+    return h
+
+
+SPIEL_TEILE = [(lambda: wand("wand_x"), True), (lambda: spiegel_xy(wand("wand_y")), True),
+               (lambda: tuer("tuer_x"), True), (lambda: spiegel_xy(tuer("tuer_y")), True),
+               (lambda: tuer("tuer_offen_x", offen=True), False),
+               (lambda: spiegel_xy(tuer("tuer_offen_y", offen=True)), False)]
+for _n in range(6):
+    SPIEL_TEILE.append(((lambda n=_n: fenster("fenster_x_%d" % n, n)), True))
+    SPIEL_TEILE.append(((lambda n=_n: spiegel_xy(fenster("fenster_y_%d" % n, n))), True))
+SPIEL_TEILE += [(pickup_funkteil, False), (pickup_munition, False), (pickup_sofort_kill, False),
+                (pickup_doppelte_punkte, False), (pickup_bombe, False)]
+
+
 # ---------------------------------------------------------------- Vorschau
 
 def _in_raute(x, y, rand=0.0):
@@ -2984,6 +3196,18 @@ def basis_vorschau(bilder, infos):
     return bild.resize((W * 2, H * 2), Image.NEAREST)
 
 
+def schatten_oval(b=16, h=8):
+    """Kleiner weicher Schatten fuer schwebende Pickups (im Spiel unter das Bild legen)."""
+    o = Image.new("RGBA", (b, h), (0, 0, 0, 0))
+    px = o.load()
+    for y in range(h):
+        for x in range(b):
+            d = ((x - (b - 1) / 2) / (b / 2)) ** 2 + ((y - (h - 1) / 2) / (h / 2)) ** 2
+            if d < 1:
+                px[x, y] = SCHATTEN[:3] + (100 if d < 0.5 else 60,)
+    return o
+
+
 def deko_vorschau(bilder, infos):
     """Alle Deko-Teile in einem Raster auf einer Wiese, mit Namen darunter."""
     from PIL import ImageDraw
@@ -3020,6 +3244,7 @@ def rendere_im_stil(bau):
     """Baut und rendert ein Haus im aktuellen Stil. Stil 'grob' rendert halb so gross und verdoppelt die Pixel."""
     haus = bau()
     f = 0.5 if STIL.get("grob") else 1.0
+    f *= getattr(haus, "skala", 1.0)                                # z.B. Pickups groesser
     skaliere(haus, MASSSTAB * f)
     # Auf ganze Kacheln einrasten: alles, was den Boden beruehrt (Waende, Veranda, Kisten), bestimmt das Grundstueck
     kach = KACHEL * f
@@ -3113,11 +3338,28 @@ def main():
         }
         deko_bilder.append((haus.name, img))
     print(f"{len(DEKO) + len(DEKO2) + len(DEKO3)} Deko-Teile")
+    os.makedirs(os.path.join(OUT, "spiel"), exist_ok=True)
+    spiel_bilder = []
+    for bau, fest in SPIEL_TEILE:
+        haus, img, (ox, oy) = rendere_im_stil(bau)
+        img.save(os.path.join(OUT, "spiel", haus.name + ".png"))
+        infos[haus.name] = {
+            "kacheln": [int(round(haus.breite / KACHEL)), int(round(haus.tiefe / KACHEL))],
+            "ursprung": [int(round(ox)), int(round(oy))],
+            "groesse": [img.width, img.height],
+            "datei": "spiel/" + haus.name + ".png",
+            "deko": True,
+            "fest": fest,
+        }
+        spiel_bilder.append((haus.name, img))
+    schatten_oval().save(os.path.join(OUT, "spiel", "schatten_pickup.png"))
+    print(f"{len(SPIEL_TEILE)} Spielobjekte")
     with open(os.path.join(OUT, "haeuser.json"), "w") as f:
         json.dump(infos, f, indent=2)
     deko_vorschau(deko_bilder[:len(DEKO)], infos).save(os.path.join(OUT, "vorschau_deko.png"))
     deko_vorschau(deko_bilder[len(DEKO):len(DEKO) + len(DEKO2)], infos).save(os.path.join(OUT, "vorschau_deko2.png"))
     deko_vorschau(deko_bilder[len(DEKO) + len(DEKO2):], infos).save(os.path.join(OUT, "vorschau_deko3.png"))
+    deko_vorschau(spiel_bilder, infos).save(os.path.join(OUT, "vorschau_spiel.png"))
     boden_bild().save(os.path.join(OUT, "boden.png"))
     uebergang_bild().save(os.path.join(OUT, "boden_uebergang.png"))
     uebergang_bild("wasser").save(os.path.join(OUT, "boden_ufer.png"))

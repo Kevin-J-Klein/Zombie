@@ -14,6 +14,10 @@ const WALK_SPEED := 120.0        # px pro Sekunde
 const SPRINT := 1.6
 const ZOMBIE_SPEED := 45.0
 const AUSBAU_RADIUS := 120.0     # so nah (px) muss man an einem Gebäude mit Ausbaustufe stehen
+const NAH := 40.0                # Reichweite für Tür und Barrikade (px)
+const MAX_BRETTER := 5
+const PICKUP_NAMEN := {"munition": "Max. Munition", "sofort_kill": "Sofort-Kill", "doppelte_punkte": "Doppelte Punkte",
+	"bombe": "Bombe", "funkteil": "Funkteil"}
 
 @onready var boden: TileMapLayer = $Boden
 @onready var spieler: CharacterBody2D = $Welt/Spieler
@@ -23,6 +27,11 @@ const AUSBAU_RADIUS := 120.0     # so nah (px) muss man an einem Gebäude mit Au
 var show_grid := false
 var t := 0.0
 var hinweis: Label
+var meldung: Label
+var meldung_t := 0.0
+var punkte := 1000
+var reparatur_t := 0.0
+var reiss_t := 0.0
 
 
 func _ready() -> void:
@@ -34,7 +43,7 @@ func _ready() -> void:
 	info.add_theme_color_override("font_color", G.UI_TEXT)
 	info.add_theme_constant_override("outline_size", 6)
 	info.add_theme_color_override("font_outline_color", Color("#18141c"))
-	info.text = "Iso-Testgelände – Kacheln 64 × 32 px  ·  Zoom ×%s\nG  Kachelraster   ·   E  ausbauen   ·   Esc  zurück ins Dorf" % \
+	info.text = "Iso-Testgelände – Kacheln 64 × 32 px  ·  Zoom ×%s\nG  Kachelraster   ·   E  ausbauen / Tür öffnen / Barrikade reparieren (halten)   ·   Esc  zurück ins Dorf" % \
 		str(kamera.zoom.x).replace(".", ",")
 	ui.add_child(info)
 	hinweis = Label.new()
@@ -52,6 +61,10 @@ func _ready() -> void:
 	hinweis.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hinweis.visible = false
 	ui.add_child(hinweis)
+	meldung = hinweis.duplicate()
+	meldung.offset_top = -110
+	meldung.offset_bottom = -80
+	ui.add_child(meldung)
 
 
 func haeuser() -> Array[Node]:
@@ -68,6 +81,57 @@ func ausbau_in_reichweite() -> Node2D:
 			best = n
 			best_d = d
 	return best
+
+
+## Nächstes Objekt der Gruppe in Reichweite (bedingung prüft z.B. "noch zu")
+func naechstes(gruppe: String, radius: float, bedingung: Callable) -> Node2D:
+	var best: Node2D = null
+	var best_d := radius
+	for n: Node2D in get_tree().get_nodes_in_group(gruppe):
+		var d := n.position.distance_to(spieler.position)
+		if d < best_d and bedingung.call(n):
+			best = n
+			best_d = d
+	return best
+
+
+func tuer_in_reichweite() -> Node2D:
+	return naechstes("iso_tuer", NAH, func(n: Node2D) -> bool: return not n.get_meta("offen", false))
+
+
+func barrikade_in_reichweite() -> Node2D:
+	return naechstes("iso_barrikade", NAH, func(n: Node2D) -> bool: return n.get_meta("bretter", 0) < MAX_BRETTER)
+
+
+## Tür kaufen: Bild auf "offen", Kollision weg. Benachbarte Torstücke gehen mit auf.
+func tuer_oeffnen(t: Node2D) -> bool:
+	var preis: int = t.get_meta("preis", 0)
+	if punkte < preis:
+		melde("Zu wenig Punkte (%d nötig)" % preis)
+		return false
+	punkte -= preis
+	for n: Node2D in get_tree().get_nodes_in_group("iso_tuer"):
+		if n == t or (n.position.distance_to(t.position) < 110 and n.get_meta("preis", 0) == preis):
+			n.set_meta("offen", true)
+			n.get_node("Bild").visible = false
+			n.get_node("BildOffen").visible = true
+			n.get_node("Grundflaeche").set_deferred("disabled", true)
+	melde("Tor geöffnet  (-%d Punkte)" % preis)
+	return true
+
+
+## Barrikade: Bretterzahl setzen und das passende Bild zeigen
+func setze_bretter(b: Node2D, n: int) -> void:
+	n = clampi(n, 0, MAX_BRETTER)
+	b.set_meta("bretter", n)
+	for i in MAX_BRETTER + 1:
+		b.get_node("Stufe%d" % i).visible = i == n
+
+
+func melde(text: String) -> void:
+	meldung.text = text
+	meldung.visible = true
+	meldung_t = 2.0
 
 
 ## Ruine -> ausgebautes Gebäude: Bild umschalten, kurz aufblitzen
@@ -89,9 +153,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		show_grid = not show_grid
 		queue_redraw()
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E:
-		var n := ausbau_in_reichweite()
-		if n:
-			ausbauen(n)
+		var tuer := tuer_in_reichweite()
+		if tuer:
+			tuer_oeffnen(tuer)
+		else:
+			var n := ausbau_in_reichweite()
+			if n:
+				ausbauen(n)
 	if event.is_action_pressed("pause"):
 		Fade.to_village()
 
@@ -106,12 +174,56 @@ func _physics_process(delta: float) -> void:
 	var zu := spieler.position - zombie.position
 	zombie.velocity = zu.normalized() * ZOMBIE_SPEED if zu.length() > 20.0 else Vector2.ZERO
 	zombie.move_and_slide()
+	_spielobjekte(delta)
 	var n := ausbau_in_reichweite()
-	hinweis.visible = n != null
-	if n:
+	var tuer := tuer_in_reichweite()
+	var barr := barrikade_in_reichweite()
+	hinweis.visible = n != null or tuer != null or barr != null
+	if tuer:
+		hinweis.text = "E  Tor öffnen  –  %d Punkte   (du hast %d)" % [tuer.get_meta("preis", 0), punkte]
+	elif barr:
+		hinweis.text = "E halten  Barrikade reparieren  (%d/%d)" % [barr.get_meta("bretter", 0), MAX_BRETTER]
+	elif n:
 		hinweis.text = "E  %s wieder aufbauen" % String(n.name)
 	_wippen(spieler, dir != Vector2.ZERO)
 	_wippen(zombie, zombie.velocity != Vector2.ZERO)
+
+
+## Pickups schweben und werden beim Drüberlaufen eingesammelt; Barrikaden: E halten repariert,
+## der Zombie reisst Bretter ab, wenn er davorsteht.
+func _spielobjekte(delta: float) -> void:
+	for p: Node2D in get_tree().get_nodes_in_group("iso_pickup"):
+		var b: Sprite2D = p.get_node("Bild")
+		if not p.has_meta("bild_y"):
+			p.set_meta("bild_y", b.position.y)
+		b.position.y = p.get_meta("bild_y") - 4.0 + sin(t * 4.0 + p.position.x) * 2.0
+		if p.position.distance_to(spieler.position) < 16.0:
+			einsammeln(p)
+	var barr := barrikade_in_reichweite()
+	if barr and Input.is_key_pressed(KEY_E):
+		reparatur_t += delta
+		if reparatur_t >= 0.6:
+			reparatur_t = 0.0
+			setze_bretter(barr, barr.get_meta("bretter", 0) + 1)
+			punkte += 10
+	else:
+		reparatur_t = 0.0
+	reiss_t += delta
+	if reiss_t >= 1.5:
+		reiss_t = 0.0
+		for b: Node2D in get_tree().get_nodes_in_group("iso_barrikade"):
+			if b.position.distance_to(zombie.position) < 45.0 and b.get_meta("bretter", 0) > 0:
+				setze_bretter(b, b.get_meta("bretter", 0) - 1)
+	if meldung_t > 0.0:
+		meldung_t -= delta
+		meldung.visible = meldung_t > 0.0
+
+
+func einsammeln(p: Node2D) -> void:
+	var art: String = p.get_meta("art", "")
+	melde("%s eingesammelt" % PICKUP_NAMEN.get(art, art))
+	p.remove_from_group("iso_pickup")
+	p.queue_free()
 
 
 func _wippen(k: CharacterBody2D, laeuft: bool) -> void:

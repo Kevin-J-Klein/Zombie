@@ -314,7 +314,8 @@ func _haus(boden: TileMapLayer, name: String, info: Dictionary, platz: Vector2i)
 		return haus                                 # Gras, Blumen, Papier: man läuft einfach darüber
 	var form := CollisionPolygon2D.new()
 	form.name = "Grundflaeche"
-	if name.begins_with("zaun") or name.begins_with("palisade"):
+	if name.begins_with("zaun") or name.begins_with("palisade") or name.begins_with("wand") \
+			or name.begins_with("tuer") or name.begins_with("fenster"):
 		# Zaun: schmaler Streifen entlang der Kachelmitte, über die ganze Kachel -> Stücke schliessen dicht
 		var r := Vector2(16, 8) if name.ends_with("_x") else Vector2(-16, 8)
 		form.polygon = PackedVector2Array([-r + Vector2(0, -4), r + Vector2(0, -4), r + Vector2(0, 4), -r + Vector2(0, 4)])
@@ -374,6 +375,39 @@ func _verteile_deko(welt: Node2D, boden: TileMapLayer, infos: Dictionary, plaetz
 	for y in range(y0 + 1, y1):
 		setze.call("palisade_y", Vector2i(x0, y))
 		setze.call("zaun_kaputt_y" if rnd.randf() < 0.15 else "zaun_y", Vector2i(x1, y))
+	# Spielobjekte: Tür im vorderen Tor der Basis, Bretterwand mit zwei Barrikaden-Fenstern, Pickups auf dem Weg
+	for i in 3:
+		var t := _haus(boden, "tuer_x", infos["tuer_x"], BASIS_OFF + Vector2i(8 + i, 13))
+		t.name = "Tor%d" % (i + 1)
+		_tuer(t, infos["tuer_x"], infos["tuer_offen_x"], "tuer_offen_x", 250)
+		welt.add_child(t)
+	var w0 := Vector2i(22, weg + 5)
+	var reihe := ["wand_x", "fenster", "fenster", "wand_x", "wand_x"]
+	for i in reihe.size():
+		var k := w0 + Vector2i(i, 0)
+		if reihe[i] == "fenster":
+			var b := _haus(boden, "fenster_x_5", infos["fenster_x_5"], k)
+			b.name = "Barrikade%d" % i
+			_barrikade(b, infos, "x", 2)
+			welt.add_child(b)
+		else:
+			setze.call(reihe[i], k)
+	setze.call("wand_y", w0 + Vector2i(-1, 1))
+	sperre.call(w0 - Vector2i(2, 1), w0 + Vector2i(6, 3))
+	var pickups := ["pickup_munition", "pickup_sofort_kill", "pickup_doppelte_punkte", "pickup_bombe", "pickup_funkteil"]
+	for i in pickups.size():
+		var p := _haus(boden, pickups[i], infos[pickups[i]], Vector2i(12 + i * 3, weg + 1))
+		p.name = "Pickup_" + pickups[i].trim_prefix("pickup_")
+		var sch := Sprite2D.new()
+		sch.name = "Schatten"
+		sch.texture = load(OUT + "spiel/schatten_pickup.png")
+		h_schatten(sch)
+		p.add_child(sch)
+		p.move_child(sch, 0)
+		p.add_to_group("iso_pickup", true)
+		p.set_meta("art", pickups[i].trim_prefix("pickup_"))
+		welt.add_child(p)
+
 	# Lagerkram nach Plan, danach für die Natur sperren
 	for b: Array in BASIS_DEKO:
 		var k: Vector2i = BASIS_OFF + Vector2i(b[1], b[2])
@@ -541,6 +575,47 @@ func _wasser_kollision(wurzel: Node2D, boden: TileMapLayer) -> void:
 			var form := CollisionPolygon2D.new()
 			form.polygon = PackedVector2Array([m + Vector2(0, -16), m + Vector2(32, 0), m + Vector2(0, 16), m + Vector2(-32, 0)])
 			body.add_child(form)
+
+
+## Pickup-Schatten: kleines Oval genau auf dem Fusspunkt
+func h_schatten(s: Sprite2D) -> void:
+	s.centered = true
+	s.position = Vector2(0, 0)
+
+
+## Kaufbare Tür: zweites Bild "BildOffen" (aufgeschwungen), Preis als Meta; iso_test.gd öffnet sie
+func _tuer(t: StaticBody2D, info: Dictionary, info_offen: Dictionary, name_offen: String, preis: int) -> void:
+	var bild: Sprite2D = t.get_node("Bild")
+	var ecke_oben := bild.position + Vector2(float(info["ursprung"][0]), float(info["ursprung"][1]))
+	var o := Sprite2D.new()
+	o.name = "BildOffen"
+	o.texture = load(OUT + "spiel/" + name_offen + ".png")
+	o.centered = false
+	o.position = ecke_oben - Vector2(float(info_offen["ursprung"][0]), float(info_offen["ursprung"][1]))
+	o.visible = false
+	t.add_child(o)
+	t.set_meta("preis", preis)
+	t.set_meta("offen", false)
+	t.add_to_group("iso_tuer", true)
+
+
+## Barrikade: ein Bild pro Bretterzahl (Stufe0..Stufe5), nur das aktuelle ist sichtbar
+func _barrikade(b: StaticBody2D, infos: Dictionary, achse: String, bretter: int) -> void:
+	var bild: Sprite2D = b.get_node("Bild")
+	var i5: Dictionary = infos["fenster_%s_5" % achse]
+	var ecke_oben := bild.position + Vector2(float(i5["ursprung"][0]), float(i5["ursprung"][1]))
+	bild.visible = false
+	for n in 6:
+		var info: Dictionary = infos["fenster_%s_%d" % [achse, n]]
+		var s := Sprite2D.new()
+		s.name = "Stufe%d" % n
+		s.texture = load(OUT + info["datei"])
+		s.centered = false
+		s.position = ecke_oben - Vector2(float(info["ursprung"][0]), float(info["ursprung"][1]))
+		s.visible = n == bretter
+		b.add_child(s)
+	b.set_meta("bretter", bretter)
+	b.add_to_group("iso_barrikade", true)
 
 
 ## Gebäude mit Ausbaustufe: startet als Ruine (BildKaputt), "Bild" ist die ausgebaute Version.

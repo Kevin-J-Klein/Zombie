@@ -1373,5 +1373,396 @@
     "datei": "deko/steinhaufen.png",
     "deko": true,
     "fest": true
+  },
+  "wand_x": {
+    "kacheln": [
+      2,
+      1
+    ],
+    "ursprung": [
+      9,
+      24
+    ],
+    "groesse": [
+      101,
+      68
+    ],
+    "datei": "spiel/wand_x.png",
+    "deko": true,
+    "fest": true
+  },
+  "wand_y": {
+    "kacheln": [
+      1,
+      2
+    ],
+    "ursprung": [
+      40,
+      24
+    ],
+    "groesse": [
+      102,
+      68
+    ],
+    "datei": "spiel/wand_y.png",
+    "deko": true,
+    "fest": true
+  },
+  "tuer_x": {
+    "kacheln": [
+      2,
+      1
+    ],
+    "ursprung": [
+      9,
+      24
+    ],
+    "groesse": [
+      101,
+      68
+    ],
+    "datei": "spiel/tuer_x.png",
+    "deko": true,
+    "fest": true
+  },
+  "tuer_y": {
+    "kacheln": [
+      1,
+      2
+    ],
+    "ursprung": [
+      40,
+      24
+    ],
+    "groesse": [
+      102,
+      68
+    ],
+    "datei": "spiel/tuer_y.png",
+    "deko": true,
+    "fest": true
+  },
+  "tuer_offen_x": {
+    "kacheln": [
+      2,
+      1
+    ],
+    "ursprung": [
+      19,
+      26
+    ],
+    "groesse": [
+      115,
+      68
+    ],
+    "datei": "spiel/tuer_offen_x.png",
+    "deko": true,
+    "fest": false
+  },
+  "tuer_offen_y": {
+    "kacheln": [
+      1,
+      2
+    ],
+    "ursprung": [
+      44,
+      26
+    ],
+    "groesse": [
+      105,
+      68
+    ],
+    "datei": "spiel/tuer_offen_y.png",
+    "deko": true,
+    "fest": false
+  },
+  "fenster_x_0": {
+    "kacheln": [
+      2,
+      2
+    ],
+    "ursprung": [
+      22,
+      23
+    ],
+    "groesse": [
+      112,
+      70
+    ],
+    "datei": "spiel/fenster_x_0.png",
+    "deko": true,
+    "fest": true
+  },
+  "fenster_y_0": {
+    "kacheln": [
+      2,
+      2
+    ],
+    "ursprung": [
+      38,
+      23
+    ],
+    "groesse": [
+      102,
+      70
+    ],
+    "datei": "spiel/fenster_y_0.png",
+    "deko": true,
+    "fest": true
+  },
+  "fenster_x_1": {
+    "kacheln": [
+      2,
+      2
+    ],
+    "ursprung": [
+      24,
+      22
+    ],
+    "groesse": [
+      112,
+      68
+    ],
+    "datei": "spiel/fenster_x_1.png",
+    "deko": true,
+    "fest": true
+  },
+  "fenster_y_1": {
+    "kacheln": [
+      2,
+      2
+    ],
+    "ursprung": [
+      36,
+      22
+    ],
+    "groesse": [
+      102,
+      68
+    ],
+    "datei": "spiel/fenster_y_1.png",
+    "deko": true,
+    "fest": true
+  },
+  "fenster_x_2": {
+    "kacheln": [
+      2,
+      2
+    ],
+    "ursprung": [
+      24,
+      22
+    ],
+    "groesse": [
+      112,
+      68
+    ],
+    "datei": "spiel/fenster_x_2.png",
+    "deko": true,
+    "fest": true
+  },
+  "fenster_y_2": {
+    "kacheln": [
+      2,
+      2
+    ],
+    "ursprung": [
+      36,
+      22
+    ],
+    "groesse": [
+      102,
+      68
+    ],
+    "datei": "spiel/fenster_y_2.png",
+    "deko": true,
+    "fest": true
+  },
+  "fenster_x_3": {
+    "kacheln": [
+      2,
+      2
+    ],
+    "ursprung": [
+      24,
+      22
+    ],
+    "groesse": [
+      112,
+      68
+    ],
+    "datei": "spiel/fenster_x_3.png",
+    "deko": true,
+    "fest": true
+  },
+  "fenster_y_3": {
+    "kacheln": [
+      2,
+      2
+    ],
+    "ursprung": [
+      36,
+      22
+    ],
+    "groesse": [
+      102,
+      68
+    ],
+    "datei": "spiel/fenster_y_3.png",
+    "deko": true,
+    "fest": true
+  },
+  "fenster_x_4": {
+    "kacheln": [
+      2,
+      2
+    ],
+    "ursprung": [
+      24,
+      22
+    ],
+    "groesse": [
+      112,
+      68
+    ],
+    "datei": "spiel/fenster_x_4.png",
+    "deko": true,
+    "fest": true
+  },
+  "fenster_y_4": {
+    "kacheln": [
+      2,
+      2
+    ],
+    "ursprung": [
+      36,
+      22
+    ],
+    "groesse": [
+      102,
+      68
+    ],
+    "datei": "spiel/fenster_y_4.png",
+    "deko": true,
+    "fest": true
+  },
+  "fenster_x_5": {
+    "kacheln": [
+      2,
+      1
+    ],
+    "ursprung": [
+      10,
+      24
+    ],
+    "groesse": [
+      102,
+      68
+    ],
+    "datei": "spiel/fenster_x_5.png",
+    "deko": true,
+    "fest": true
+  },
+  "fenster_y_5": {
+    "kacheln": [
+      1,
+      2
+    ],
+    "ursprung": [
+      40,
+      24
+    ],
+    "groesse": [
+      102,
+      68
+    ],
+    "datei": "spiel/fenster_y_5.png",
+    "deko": true,
+    "fest": true
+  },
+  "pickup_funkteil": {
+    "kacheln": [
+      2,
+      2
+    ],
+    "ursprung": [
+      26,
+      12
+    ],
+    "groesse": [
+      69,
+      56
+    ],
+    "datei": "spiel/pickup_funkteil.png",
+    "deko": true,
+    "fest": false
+  },
+  "pickup_munition": {
+    "kacheln": [
+      2,
+      2
+    ],
+    "ursprung": [
+      31,
+      -1
+    ],
+    "groesse": [
+      77,
+      45
+    ],
+    "datei": "spiel/pickup_munition.png",
+    "deko": true,
+    "fest": false
+  },
+  "pickup_sofort_kill": {
+    "kacheln": [
+      2,
+      2
+    ],
+    "ursprung": [
+      7,
+      -21
+    ],
+    "groesse": [
+      52,
+      47
+    ],
+    "datei": "spiel/pickup_sofort_kill.png",
+    "deko": true,
+    "fest": false
+  },
+  "pickup_doppelte_punkte": {
+    "kacheln": [
+      2,
+      2
+    ],
+    "ursprung": [
+      29,
+      -4
+    ],
+    "groesse": [
+      55,
+      41
+    ],
+    "datei": "spiel/pickup_doppelte_punkte.png",
+    "deko": true,
+    "fest": false
+  },
+  "pickup_bombe": {
+    "kacheln": [
+      2,
+      2
+    ],
+    "ursprung": [
+      21,
+      1
+    ],
+    "groesse": [
+      71,
+      47
+    ],
+    "datei": "spiel/pickup_bombe.png",
+    "deko": true,
+    "fest": false
   }
 }

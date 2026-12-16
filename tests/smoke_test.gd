@@ -536,6 +536,26 @@ func run_testgelaende() -> void:
 	check(war_ruine and nah and laden.get_node("Bild").visible and not laden.get_node("BildKaputt").visible
 		and t.ausbau_in_reichweite() == null, "Iso-Testgelände: Laden startet als Ruine und lässt sich ausbauen")
 	t.spieler.position = spieler_pos
+	# Tür, Barrikade, Pickups
+	var tore := get_tree().get_nodes_in_group("iso_tuer")
+	var barrikaden := get_tree().get_nodes_in_group("iso_barrikade")
+	check(tore.size() == 3 and barrikaden.size() == 2 and get_tree().get_nodes_in_group("iso_pickup").size() == 5,
+		"Iso-Spielobjekte: 3 Torstücke, 2 Barrikaden, 5 Pickups")
+	var tor: Node2D = tore[0]
+	t.punkte = 1000
+	var auf := t.tuer_oeffnen(tor)
+	await get_tree().process_frame
+	await get_tree().physics_frame
+	check(auf and t.punkte == 750 and tor.get_node("BildOffen").visible and tor.get_node("Grundflaeche").disabled
+		and (tore[2] as Node2D).get_meta("offen"), "Iso-Tür: kaufen öffnet alle Torstücke und gibt den Weg frei")
+	var barr: Node2D = barrikaden[0]
+	t.setze_bretter(barr, 2)
+	t.setze_bretter(barr, 3)
+	check(barr.get_meta("bretter") == 3 and barr.get_node("Stufe3").visible and not barr.get_node("Stufe2").visible,
+		"Iso-Barrikade: Bretterzahl zeigt das passende Bild")
+	var pk: Node2D = get_tree().get_nodes_in_group("iso_pickup")[0]
+	t.einsammeln(pk)
+	check(get_tree().get_nodes_in_group("iso_pickup").size() == 4, "Iso-Pickup: einsammeln entfernt es")
 	var start := t.zombie.position.distance_to(t.spieler.position)
 	await wait(1.0)
 	check(t.zombie.position.distance_to(t.spieler.position) < start, "Iso-Testgelände: Zombie läuft zum Spieler")
