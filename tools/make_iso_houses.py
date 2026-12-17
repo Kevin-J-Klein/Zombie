@@ -633,7 +633,7 @@ def rendere(haus):
         nb_n = np.zeros_like(nrm2)
         nb_n[yd, xd] = nrm2[ys, xs]
         umriss |= g & ~nb_g
-        sprung = np.nan_to_num(tief2 - nb_t, nan=0.0, posinf=0.0, neginf=0.0) > 2.2
+        sprung = np.nan_to_num(tief2 - nb_t, nan=0.0, posinf=0.0, neginf=0.0) > STIL.get("sprung", 2.2)
         innen = g & nb_g & (nb_teil != teil) & sprung
         laub_innen |= innen & laub                   # zwischen Blattbuescheln: nur abdunkeln, keine Linie
         umriss |= innen & ~laub
@@ -648,7 +648,7 @@ def rendere(haus):
         oben_t[1:] = tief2[:-1]
         oben_teil = np.full_like(teil, -2)
         oben_teil[1:] = teil[:-1]
-        kante = g & ~umriss & (~oben_g | ((oben_teil != teil) & (np.nan_to_num(oben_t - tief2, posinf=9) > 2.2)))
+        kante = g & ~umriss & (~oben_g | ((oben_teil != teil) & (np.nan_to_num(oben_t - tief2, posinf=9) > STIL.get("sprung", 2.2))))
         unter = np.zeros_like(kante)
         unter[1:] = kante[:-1]
         hell = kante & ~unter

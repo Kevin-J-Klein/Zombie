@@ -1,0 +1,51 @@
+{
+  "bild": [
+    52,
+    57
+  ],
+  "anker": [
+    26,
+    51
+  ],
+  "richtungen": [
+    "so",
+    "s",
+    "sw",
+    "w",
+    "nw",
+    "n",
+    "no",
+    "o"
+  ],
+  "hoehe_px": 48,
+  "animationen": {
+    "ruhe": {
+      "bilder": 4,
+      "fps": 4,
+      "schleife": true
+    },
+    "gehen": {
+      "bilder": 8,
+      "fps": 10,
+      "schleife": true
+    },
+    "schiessen": {
+      "bilder": 3,
+      "fps": 12,
+      "schleife": false
+    },
+    "tod": {
+      "bilder": 6,
+      "fps": 8,
+      "schleife": false,
+      "bild": [
+        96,
+        84
+      ],
+      "anker": [
+        48,
+        54
+      ]
+    }
+  }
+}

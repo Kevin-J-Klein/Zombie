@@ -10,7 +10,7 @@ extends Node2D
 ## Sortierung: "Welt" hat Y-Sort. Jedes Haus steht mit seinem Ursprung auf der Linie zwischen linker
 ## und rechter Grundstücksecke - was davor steht (Fassade), wird über die Figur gezeichnet, sonst darunter.
 
-const WALK_SPEED := 120.0        # px pro Sekunde
+const WALK_SPEED := 190.0        # px pro Sekunde (Held 48 px gross)
 const SPRINT := 1.6
 const ZOMBIE_SPEED := 45.0
 const AUSBAU_RADIUS := 120.0     # so nah (px) muss man an einem Gebäude mit Ausbaustufe stehen
@@ -31,6 +31,7 @@ var _zoom_index := 2
 var _zoom_tween: Tween
 var info_label: Label
 var tageszeit: Tageszeit
+var held: IsoHeld                  # Spielfigur mit Animationen (art/figuren_iso/held)
 var wetter: Wetter
 var uhr: Label
 
@@ -45,6 +46,11 @@ var reiss_t := 0.0
 
 
 func _ready() -> void:
+	# Spielfigur: der Held mit 8 Richtungen statt des alten Testbilds
+	spieler.get_node("Bild").visible = false
+	held = IsoHeld.new()
+	held.name = "Held"
+	spieler.add_child(held)
 	var ui := CanvasLayer.new()
 	ui.layer = 3                       # ueber Tag und Nacht (Ebene 1) und Leuchten (Ebene 2)
 	tageszeit = Tageszeit.new()
@@ -194,6 +200,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			_zoomen(1)
 		elif event.keycode in [KEY_MINUS, KEY_KP_SUBTRACT]:
 			_zoomen(-1)
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_K:
+		if held.tot:
+			held.aufstehen()
+		else:
+			held.sterben()
+	if event.is_action_pressed("shoot"):
+		held.schiessen(get_global_mouse_position() - spieler.global_position)
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_G:
 		show_grid = not show_grid
 		queue_redraw()
@@ -213,6 +226,8 @@ func _physics_process(delta: float) -> void:
 	t += delta
 	uhr.text = tageszeit.uhr_text() + ("  ·  " + wetter.name_text() if wetter.name_text() != "" else "")
 	var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down") if not Fade.busy else Vector2.ZERO
+	if held.tot:
+		dir = Vector2.ZERO
 	# Auf dem 2:1-Raster wirkt senkrechtes Laufen gleich schnell, wenn y halbiert wird
 	var speed := WALK_SPEED * (SPRINT if Input.is_action_pressed("sprint") else 1.0)
 	spieler.velocity = Vector2(dir.x, dir.y * 0.5) * speed
@@ -232,7 +247,7 @@ func _physics_process(delta: float) -> void:
 		hinweis.text = "E halten  Barrikade reparieren  (%d/%d)" % [barr.get_meta("bretter", 0), MAX_BRETTER]
 	elif n:
 		hinweis.text = "E  %s wieder aufbauen" % String(n.name)
-	_wippen(spieler, dir != Vector2.ZERO)
+	held.steuern(dir, Input.is_action_pressed("sprint"), delta)
 	_wippen(zombie, zombie.velocity != Vector2.ZERO)
 
 
@@ -322,5 +337,5 @@ func _zoomen(richtung: int) -> void:
 
 
 func _info_text() -> void:
-	info_label.text = "Iso-Testgelände – Kacheln 64 × 32 px  ·  Zoom ×%s (Mausrad oder + / −)\nG  Kachelraster   ·   E  ausbauen / Tür öffnen / Barrikade reparieren (halten)   ·   T  Zeit vorspulen (halten)   ·   N  nächste Tageszeit   ·   R  Wetter   ·   Esc  zurück ins Dorf" % \
+	info_label.text = "Iso-Testgelände – Kacheln 64 × 32 px  ·  Zoom ×%s (Mausrad oder + / −)\nLinksklick  schiessen   ·   K  sterben / aufstehen   ·   G  Kachelraster   ·   E  ausbauen / Tür öffnen / Barrikade reparieren (halten)   ·   T  Zeit vorspulen (halten)   ·   N  nächste Tageszeit   ·   R  Wetter   ·   Esc  zurück ins Dorf" % \
 		str(ZOOM_STUFEN[_zoom_index]).replace(".", ",")
