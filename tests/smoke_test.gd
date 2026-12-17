@@ -46,6 +46,7 @@ func _ready() -> void:
 	await run_village()
 	await run_slots()
 	await run_testgelaende()
+	await run_iso_lager()
 	print("SMOKE RESULT: %d Fehler" % fails)
 	get_tree().quit(1 if fails > 0 else 0)
 
@@ -498,6 +499,22 @@ func _scenes_in(dir: String) -> Array[String]:
 
 
 # ------------------------------------------------------------------ Iso-Testgelaende (64x32-Kacheln, Haeuser)
+
+func run_iso_lager() -> void:
+	check("iso_lager" in HubData.dest_ids() and Save.dest_playable("iso_lager"), "Lager (Iso) im Navi und befahrbar")
+	var l: IsoTest = load(HubData.DESTINATIONS["iso_lager"]["scene"]).instantiate()
+	add_child(l)
+	await wait(0.2)
+	var bild: Sprite2D = l.spieler.get_node("Bild")
+	check(bild.vframes == 4 and bild.hframes >= 4 and bild.texture.get_width() == bild.hframes * 18,
+		"Lager (Iso): Spielerfigur mit 4 Richtungen und %d Laufbildern" % bild.hframes)
+	l._richtung(l.spieler, Vector2(-1, -1), 0.2)
+	var nw := bild.frame
+	l._richtung(l.spieler, Vector2(1, 1), 0.2)
+	check(nw >= 3 * bild.hframes and bild.frame >= 0 and bild.frame < bild.hframes, "Lager (Iso): Blickrichtung NW und SO")
+	l.queue_free()
+	await get_tree().process_frame
+
 
 func run_testgelaende() -> void:
 	check("testgelaende" in HubData.dest_ids() and Save.dest_playable("testgelaende"),

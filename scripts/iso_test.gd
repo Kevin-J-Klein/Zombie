@@ -32,6 +32,8 @@ var meldung_t := 0.0
 var punkte := 1000
 var reparatur_t := 0.0
 var reiss_t := 0.0
+var blick := 0          # Zeile im Figuren-Sheet: 0 SO, 1 SW, 2 NO, 3 NW
+var lauf_t := 0.0
 
 
 func _ready() -> void:
@@ -43,7 +45,8 @@ func _ready() -> void:
 	info.add_theme_color_override("font_color", G.UI_TEXT)
 	info.add_theme_constant_override("outline_size", 6)
 	info.add_theme_color_override("font_outline_color", Color("#18141c"))
-	info.text = "Iso-Testgelände – Kacheln 64 × 32 px  ·  Zoom ×%s\nG  Kachelraster   ·   E  ausbauen / Tür öffnen / Barrikade reparieren (halten)   ·   Esc  zurück ins Dorf" % \
+	var titel: String = HubData.DESTINATIONS.get(Save.current_dest, {}).get("name", "Iso-Testgelände")
+	info.text = titel + " – Kacheln 64 × 32 px  ·  Zoom ×%s\nG  Kachelraster   ·   E  ausbauen / Tür öffnen / Barrikade reparieren (halten)   ·   Esc  zurück ins Dorf" % \
 		str(kamera.zoom.x).replace(".", ",")
 	ui.add_child(info)
 	hinweis = Label.new()
@@ -185,6 +188,7 @@ func _physics_process(delta: float) -> void:
 		hinweis.text = "E halten  Barrikade reparieren  (%d/%d)" % [barr.get_meta("bretter", 0), MAX_BRETTER]
 	elif n:
 		hinweis.text = "E  %s wieder aufbauen" % String(n.name)
+	_richtung(spieler, dir, delta)
 	_wippen(spieler, dir != Vector2.ZERO)
 	_wippen(zombie, zombie.velocity != Vector2.ZERO)
 
@@ -226,8 +230,30 @@ func einsammeln(p: Node2D) -> void:
 	p.queue_free()
 
 
+## Figur mit Richtungs-Sheet (Spalten = Laufbilder, 4 Zeilen = SO/SW/NO/NW; tools/make_iso_figur.py): Blickrichtung und Laufbild
+## wählen. Senkrecht laufen behält die Seite (links/rechts) der letzten Richtung.
+func _richtung(k: CharacterBody2D, dir: Vector2, delta: float) -> void:
+	var s: Sprite2D = k.get_node("Bild")
+	if s.vframes < 4 or s.hframes < 2:
+		return
+	# Füsse unten Mitte, egal wie gross die Bilder im Sheet sind (tools/prepare_sprite.py)
+	var bild_gr := s.texture.get_size() / Vector2(s.hframes, s.vframes)
+	s.offset = Vector2(-bild_gr.x / 2.0, -bild_gr.y)
+	if dir != Vector2.ZERO:
+		var links := dir.x < 0.0 if absf(dir.x) > 0.01 else blick % 2 == 1
+		var oben := dir.y < 0.0 if absf(dir.y) > 0.01 else blick >= 2
+		blick = (2 if oben else 0) + (1 if links else 0)
+		lauf_t += delta * 10.0 * (SPRINT if Input.is_action_pressed("sprint") else 1.0)
+	else:
+		lauf_t = 0.0
+	s.frame = blick * s.hframes + (int(lauf_t) % s.hframes)
+
+
 func _wippen(k: CharacterBody2D, laeuft: bool) -> void:
 	var s: Sprite2D = k.get_node("Bild")
+	if s.vframes > 1:   # Laufbilder wippen schon selbst
+		s.position.y = 0.0
+		return
 	s.position.y = -round(abs(sin(t * 10.0)) * 2.0) if laeuft else 0.0
 
 

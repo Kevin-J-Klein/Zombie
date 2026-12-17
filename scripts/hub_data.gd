@@ -75,11 +75,14 @@ const DESTINATIONS := {
 	"testgelaende": {"name": "Iso-Testgelände", "scene": "res://scenes/test/iso_test.tscn", "skulls": 0, "bonus": 0.0,
 		"areas": 1, "mission": "Isometrische Häuser testen\n(nur Entwicklungsversion)", "unlock": {}, "pos": Vector2(0.26, 0.10),
 		"debug": true},
+	# Kopie des Iso-Testgeländes als eigenes Level, mit isometrischer Spielerfigur
+	"iso_lager": {"name": "Lager (Iso)", "scene": "res://scenes/iso_lager.tscn", "skulls": 1, "bonus": 1.0,
+		"areas": 1, "mission": "Isometrisches Lager erkunden\n(Testlevel)", "unlock": {}, "pos": Vector2(0.24, 0.50)},
 }
 ## Strassen auf der Navi-Karte ("dorf" ist der Startpunkt)
 const NAVI_HOME := Vector2(0.14, 0.34)
 const NAVI_ROADS := [["dorf", "vorstadt"], ["vorstadt", "tankstelle"], ["vorstadt", "spital"],
-	["tankstelle", "militaerbasis"], ["spital", "militaerbasis"], ["dorf", "testgelaende"]]
+	["tankstelle", "militaerbasis"], ["spital", "militaerbasis"], ["dorf", "testgelaende"], ["dorf", "iso_lager"]]
 
 
 ## Ziele, die im Navi erscheinen: Ziele mit "debug" nur in der Entwicklungsversion
